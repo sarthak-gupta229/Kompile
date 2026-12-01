@@ -88,6 +88,7 @@ function RankBadge({ rank }) {
 function Leaderboard({
   data = [],
   valueLabel = "Score",
+  fractionDigits,
   loading = false,
   error = null,
   className = "",
@@ -114,6 +115,10 @@ function Leaderboard({
   }
 
   const rows = data;
+  const formatRating = fractionDigits === undefined ? null : new Intl.NumberFormat(undefined, {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  });
 
   return (
     <div className={`px-6 pb-6 max-sm:px-0 ${className}`}>
@@ -161,7 +166,7 @@ function Leaderboard({
               <span
                 className={`font-bold ${actualRank === 1 ? "text-sm" : "text-xs"} ${config.color}`}
               >
-                {user.value} {valueLabel}
+                {formatRating ? formatRating.format(user.value) : user.value} {valueLabel}
               </span>
             </div>
           );
@@ -207,7 +212,7 @@ function Leaderboard({
                           : "text-gray-300"
                   }`}
                 >
-                  {user.value.toLocaleString()}
+                  {formatRating ? formatRating.format(user.value) : user.value.toLocaleString()}
                 </span>
               </div>
             </div>

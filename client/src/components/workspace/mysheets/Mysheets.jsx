@@ -3,6 +3,13 @@ import MysheetsCard from "./MysheetsCard";
 import { useState, useEffect } from "react";
 import { getAllSheetsStats } from "../../../api/sheets.api";
 
+const sheetPriority = new Map([
+  ["strivers-a2z", 0],
+  ["master-dsa-gfg-leetcode", 1],
+  ["love-babbar-450", 2],
+]);
+const priorityOf = (sheet) => sheetPriority.get(sheet.slug) ?? sheetPriority.size;
+
 function Mysheets() {
   const [sheetsData, setSheetsData] = useState(null);
   const [error, setError] = useState(false);
@@ -10,7 +17,7 @@ function Mysheets() {
   const fetchMySheets = async () => {
     try {
       const { data } = await getAllSheetsStats();
-      setSheetsData(data);
+      setSheetsData([...data].sort((a, b) => priorityOf(a) - priorityOf(b)));
     } catch (err) {
       console.error("Error fetching my sheets:", err);
       setError(true);
