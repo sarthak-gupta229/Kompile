@@ -1,3 +1,5 @@
+import { gfgSolvedAt } from "../services/gfg.service.js";
+
 export function transformGfgResponse({ handle, profile, submissions }) {
   const difficulty = new Map();
   const calendar = new Map();
@@ -11,10 +13,8 @@ export function transformGfgResponse({ handle, profile, submissions }) {
         languages.set(problem.lang, (languages.get(problem.lang) ?? 0) + 1);
       }
 
-      // The API returns a timestamp without an offset. Preserve its calendar day.
-      const timestamp = problem.user_subtime?.replace(" ", "T");
-      const solvedAt = timestamp ? new Date(`${timestamp}Z`) : null;
-      if (!solvedAt || Number.isNaN(solvedAt.getTime())) continue;
+      const solvedAt = gfgSolvedAt(problem.user_subtime);
+      if (!solvedAt) continue;
 
       const date = solvedAt.toISOString().slice(0, 10);
       calendar.set(date, (calendar.get(date) ?? 0) + 1);

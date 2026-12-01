@@ -26,9 +26,9 @@ Kompile brings competitive programming profiles, DSA practice, interview prepara
 - Compare total solved questions, LeetCode ratings, and Codeforces ratings on the community and room leaderboards.
 - Create rooms or join with an invite code. Each room shows its admins, who can grant or revoke contest creation access for individual members.
 - Schedule a room contest by setting its start time, duration, question count, and points per Easy, Medium, and Hard solve. Any difficulty can award zero points.
-- Select LeetCode questions from Love Babbar, Master DSA, and Advanced DSA. Filter by sheet, topic, or difficulty, search by title, and open questions in a new tab while selecting them.
+- Select LeetCode and GeeksforGeeks questions from the problem links already stored in Striver’s A2Z, Master DSA, Love Babbar, and Advanced DSA. Filter by sheet, topic, platform, or difficulty, search by title, and open questions in a new tab while selecting them.
 - Questions unlock when the contest starts. A room admin or the contest creator can end a live contest early.
-- Use **Verify solve** to check the 10 most recent accepted submissions for your saved LeetCode username. Each question scores once, and only submissions made during the contest qualify. Verification stays open for three minutes after the contest ends.
+- Use **Verify solve** to check recent activity for your saved platform username. LeetCode checks your 10 most recent accepted submissions, and GeeksforGeeks checks the recorded solve timestamp for the selected problem. Each question scores once, and only submissions made during the contest qualify. Verification stays open for three minutes after the contest ends.
 - Follow the contest leaderboard as verified points come in. It refreshes every 15 seconds while scoring is open, and tied scores favor the member who reached the score earlier. The room’s **Contest Points** leaderboard adds each member’s verified points across all contests in that room.
 
 ### Accounts and display

@@ -20,7 +20,7 @@ Kompile uses MongoDB with Mongoose. Model definitions live in [server/src/models
 | `rooms` | Room name, creator, invite code, and membership limit | Unique invite code |
 | `roommembers` | User membership, room role, join date, and delegated contest-creation permission | Unique `{ roomId, userId }`; `{ userId }` |
 | `roomcontests` | Room and creator IDs, contest timing, scoring matrix, and question snapshots | `{ roomId, startsAt }` |
-| `roomcontestsolves` | Verified question, member, LeetCode account and submission, submission time, and awarded points | Unique `{ contestId, userId, questionId }` and `{ contestId, leetcodeUsername, questionId }` |
+| `roomcontestsolves` | Verified question, member, platform account and submission, submission time, and awarded points | Unique `{ contestId, userId, questionId }` and `{ contestId, leetcodeUsername, questionId }` |
 | `contestevents` | External contest listings and their start time, duration, resource, and original link | Unique external event ID; `{ start }`, `{ resource, start }` |
 | `adminrolechanges` | Actor, affected account, previous and new roles, and change time | `{ createdAt, _id }` descending |
 
@@ -42,8 +42,8 @@ Super Admin deletion sets `sheets.deletedAt`. Active sheet queries, user bookmar
 
 ## Rooms and contest scoring
 
-A contest stores a snapshot of each selected question’s title, LeetCode slug, and difficulty, along with the point values. This keeps contest scoring stable when the original sheet changes.
+A contest stores a snapshot of each selected question’s title, platform, problem slug, link, and difficulty, along with the point values. This keeps contest scoring stable when the original sheet changes.
 
-Verification matches a saved LeetCode handle’s recent accepted submission to a contest question and requires a submission timestamp within the contest window. The effective verification deadline is three minutes after the contest ends. Unique solve indexes prevent the same member or LeetCode account from scoring twice on a question.
+Verification matches the user’s saved platform handle and the question slug to an accepted LeetCode submission or a GeeksforGeeks solved-problem record. The timestamp must fall within the contest window. The effective verification deadline is three minutes after the contest ends. Unique solve indexes prevent the same member or platform account from scoring twice on a question.
 
 The contest leaderboard sums verified solve points and orders tied scores by when each member reached that score. The room’s Contest Points leaderboard sums those points across all of the room’s contests for current members.

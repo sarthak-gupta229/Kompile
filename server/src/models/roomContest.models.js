@@ -5,6 +5,8 @@ const questionSchema = new Schema(
     questionId: { type: Schema.Types.ObjectId, ref: "SheetQuestion", required: true },
     title: { type: String, required: true },
     slug: { type: String, required: true },
+    platform: { type: String, enum: ["leetcode", "gfg"], default: "leetcode" },
+    url: { type: String },
     difficulty: { type: String, enum: ["easy", "medium", "hard"], required: true },
   },
   { _id: false },
@@ -35,6 +37,9 @@ const solveSchema = new Schema(
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
     username: { type: String, required: true },
     questionId: { type: Schema.Types.ObjectId, ref: "SheetQuestion", required: true },
+    platform: { type: String, enum: ["leetcode", "gfg"], default: "leetcode" },
+    platformUsername: { type: String },
+    // Preserve the deployed unique index. GFG keys are prefixed with "gfg:".
     leetcodeUsername: { type: String, required: true },
     submissionId: { type: String, required: true },
     submittedAt: { type: Date, required: true },

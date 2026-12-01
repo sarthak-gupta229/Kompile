@@ -1,20 +1,24 @@
 import { useEffect, useMemo, useState } from "react";
 import { getRoomContestCatalog, publishRoomContest } from "../../../api/rooms.api.js";
 
+import { contestPlatformNames, contestQuestionUrl } from "./contestPlatform.js";
+
+const problemKey = ({ platform, slug }) => `${platform}:${slug}`;
 const difficulties = ["easy", "medium", "hard"];
 const fieldClass = "w-full min-w-0 rounded-lg border border-gray-700 bg-[#1b1b1b] p-2";
 const formatDifficulty = (level) => level[0].toUpperCase() + level.slice(1);
 
 function QuestionLink({ question }) {
+  const platformName = contestPlatformNames[question.platform] ?? "LeetCode";
   return (
     <a
-      href={`https://leetcode.com/problems/${question.slug}/`}
+      href={contestQuestionUrl(question)}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`Open ${question.title} on LeetCode (new tab)`}
+      aria-label={`Open ${question.title} on ${platformName} (new tab)`}
       className="shrink-0 rounded text-sm text-[#ff9d3c] underline underline-offset-2 focus-visible:outline-2"
     >
-      Open on LeetCode
+      Open on {platformName}
     </a>
   );
 }
@@ -56,6 +60,7 @@ export default function RoomContestForm({ roomId, onPublish, onCancel }) {
   const [selected, setSelected] = useState([]);
   const [sheet, setSheet] = useState("");
   const [topic, setTopic] = useState("");
+  const [platform, setPlatform] = useState("");
   const [filter, setFilter] = useState("");
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
@@ -78,6 +83,7 @@ export default function RoomContestForm({ roomId, onPublish, onCancel }) {
   const visibleQuestions = catalog?.questions.filter((question) =>
     (!sheet || question.sheetId === sheet) &&
     (!topic || paths.get(question.topicId)?.has(topic)) &&
+    (!platform || question.platform === platform) &&
     (!filter || (question.difficulty ?? "unrated") === filter) &&
     question.title.toLowerCase().includes(search.trim().toLowerCase()),
   ) ?? [];
@@ -95,7 +101,7 @@ export default function RoomContestForm({ roomId, onPublish, onCancel }) {
         durationMinutes: Number(duration),
         questionCount: Number(count),
         points: Object.fromEntries(difficulties.map((level) => [level, Number(points[level])])),
-        questions: selected.map(({ questionId, difficulty }) => ({ questionId, difficulty })),
+        questions: selected.map(({ questionId, platform, difficulty }) => ({ questionId, platform, difficulty })),
       });
       onPublish(contest);
     } catch (error) {
@@ -136,7 +142,7 @@ export default function RoomContestForm({ roomId, onPublish, onCancel }) {
         </fieldset>
 
         <fieldset>
-          <legend className="mb-2 font-medium">LeetCode questions</legend>
+          <legend className="mb-2 font-medium">Contest questions</legend>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label>Search
               <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} className={fieldClass} />
@@ -164,6 +170,12 @@ export default function RoomContestForm({ roomId, onPublish, onCancel }) {
                 })}
               </select>
             </label>
+            <label>Platform
+              <select value={platform} onChange={(event) => setPlatform(event.target.value)} className={fieldClass}>
+                <option value="">All platforms</option>
+                {Object.entries(contestPlatformNames).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
             <label>Difficulty filter
               <select value={filter} onChange={(event) => setFilter(event.target.value)} className={fieldClass}>
                 <option value="">All difficulties</option>
@@ -175,14 +187,24 @@ export default function RoomContestForm({ roomId, onPublish, onCancel }) {
           {catalog && (
             <ul className="mt-3 max-h-64 overflow-y-auto divide-y divide-gray-800 rounded-lg border border-gray-800 bg-[#1b1b1b]">
               {visibleQuestions.map((question) => {
-                const existing = selected.find(({ slug }) => slug === question.slug);
+                if (!question.platform) {
+                  return (
+                    <li key={question.questionId} className="flex flex-wrap items-center justify-between gap-2 p-3">
+                      <span>{question.title}</span>
+                      <span className="text-sm text-gray-400">No verifiable problem link</span>
+                    </li>
+                  );
+                }
+                const existing = selected.some((entry) => problemKey(entry) === problemKey(question));
+                const alternateSelected = selected.some((entry) => entry.questionId === question.questionId);
                 return (
-                  <li key={question.questionId} className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3">
+                  <li key={`${question.questionId}:${question.platform}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3">
                     <label className="flex min-w-0 flex-1 basis-48 items-center gap-3">
                       <input type="checkbox" checked={Boolean(existing)}
-                        disabled={!existing && selected.length >= Number(count)}
+                        disabled={!existing && (alternateSelected || selected.length >= Number(count))}
+                        aria-label={`Select ${question.title} on ${contestPlatformNames[question.platform]}`}
                         onChange={() => setSelected(existing
-                          ? selected.filter(({ slug }) => slug !== question.slug)
+                          ? selected.filter((entry) => problemKey(entry) !== problemKey(question))
                           : [...selected, question])} />
                       <span>{question.title}</span>
                       <span className="ml-auto text-sm text-gray-400">
@@ -193,7 +215,7 @@ export default function RoomContestForm({ roomId, onPublish, onCancel }) {
                   </li>
                 );
               })}
-              {!visibleQuestions.length && <li className="p-3 text-gray-400">No matching LeetCode questions.</li>}
+              {!visibleQuestions.length && <li className="p-3 text-gray-400">No matching contest questions.</li>}
             </ul>
           )}
           {!catalog && !error && <p className="mt-2 text-gray-400">Loading questions…</p>}
@@ -213,12 +235,12 @@ export default function RoomContestForm({ roomId, onPublish, onCancel }) {
               <li key={question.questionId} className="flex flex-wrap items-center gap-3">
                 <span>{question.title}</span>
                 <QuestionLink question={question} />
-                {catalog.questions.find(({ questionId }) => questionId === question.questionId)?.difficulty ? (
+                {catalog.questions.find((entry) => entry.questionId === question.questionId && entry.platform === question.platform)?.difficulty ? (
                   <span className="text-sm text-gray-400">{formatDifficulty(question.difficulty)}</span>
                 ) : (
                   <select aria-label={`Difficulty for ${question.title}`} required
                     value={question.difficulty ?? ""} className="rounded border border-gray-700 bg-[#1b1b1b] p-1"
-                    onChange={(event) => setSelected(selected.map((entry) => entry.slug === question.slug
+                    onChange={(event) => setSelected(selected.map((entry) => entry.questionId === question.questionId
                       ? { ...entry, difficulty: event.target.value }
                       : entry))}>
                     <option value="">Choose difficulty</option>
@@ -226,7 +248,7 @@ export default function RoomContestForm({ roomId, onPublish, onCancel }) {
                   </select>
                 )}
                 <button type="button" aria-label={`Remove ${question.title}`} className="text-sm underline"
-                  onClick={() => setSelected(selected.filter(({ slug }) => slug !== question.slug))}>Remove</button>
+                  onClick={() => setSelected(selected.filter((entry) => problemKey(entry) !== problemKey(question)))}>Remove</button>
               </li>
             ))}
           </ul>

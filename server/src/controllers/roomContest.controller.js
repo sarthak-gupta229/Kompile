@@ -4,18 +4,20 @@ import { RoomMember } from "../models/roomMember.models.js";
 import { Sheet } from "../models/sheet.models.js";
 import { SheetTopic } from "../models/sheetTopic.models.js";
 import { SheetQuestion } from "../models/sheetQuestion.models.js";
+import { fetchGfgAcceptedSolves } from "../services/gfg.service.js";
 import { fetchRecentLeetcodeAccepted } from "../services/leetcode.service.js";
 import {
   contestStandings,
   difficulties,
   findContestSubmission,
-  leetcodeSlug,
+  contestProblemSlug,
+  contestProblemUrl,
 } from "../services/roomContest.service.js";
 import { ApiError } from "../utils/api-error.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { asyncHandler } from "../utils/async-handler.js";
 
-const sheetSlugs = ["love-babbar-450", "master-dsa-gfg-leetcode", "advanced-dsa-zero-to-hero"];
+const sheetSlugs = ["strivers-a2z", "master-dsa-gfg-leetcode", "love-babbar-450", "advanced-dsa-zero-to-hero"];
 const minute = 60_000;
 const verificationWindow = 3 * minute;
 
@@ -50,15 +52,19 @@ async function getCatalog(questionIds) {
     .sort({ title: 1 })
     .lean();
   const questions = rows.flatMap((row) => {
-    const slug = leetcodeSlug(row.links?.leetcode) ?? leetcodeSlug(row.links?.primary);
-    return slug ? [{
+    const question = {
       questionId: row._id,
       sheetId: row.sheetId,
       topicId: row.topicId,
       title: row.title,
-      slug,
       difficulty: difficulties.includes(row.difficulty) ? row.difficulty : null,
-    }] : [];
+    };
+    const options = ["leetcode", "gfg"].flatMap((platform) => {
+      const slug = contestProblemSlug(row.links?.[platform], platform) ??
+        contestProblemSlug(row.links?.primary, platform);
+      return slug ? [{ ...question, platform, slug, url: contestProblemUrl(platform, slug) }] : [];
+    });
+    return options.length || questionIds ? options : [{ ...question, platform: null }];
   });
   return { sheets, questions };
 }
@@ -124,7 +130,8 @@ export const createRoomContest = asyncHandler(async (req, res) => {
   }
   if (!Number.isSafeInteger(questionCount) || questionCount < 1 ||
       !Array.isArray(questions) || questions.length !== questionCount ||
-      !questions.every((question) => typeof question?.questionId === "string" && isObjectIdOrHexString(question.questionId))) {
+      !questions.every((question) => typeof question?.questionId === "string" && isObjectIdOrHexString(question.questionId) &&
+        (question.platform === undefined || ["leetcode", "gfg"].includes(question.platform)))) {
     throw new ApiError(400, "Select exactly the configured number of questions.");
   }
   if (!difficulties.every((level) => Number.isSafeInteger(points[level] * questionCount))) {
@@ -132,14 +139,20 @@ export const createRoomContest = asyncHandler(async (req, res) => {
   }
 
   const { questions: catalog } = await getCatalog(questions.map(({ questionId }) => questionId));
-  const available = new Map(catalog.map((question) => [String(question.questionId), question]));
+  const available = new Map(catalog.map((question) => [
+    `${question.questionId}:${question.platform}`, question,
+  ]));
   const selectedSlugs = new Set();
-  const selection = questions.map(({ questionId, difficulty }) => {
-    const question = available.get(questionId.toLowerCase());
-    if (!question || selectedSlugs.has(question.slug)) {
-      throw new ApiError(400, "Choose distinct LeetCode questions from the contest sheets.");
+  const selectedIds = new Set();
+  const selection = questions.map(({ questionId, difficulty, platform = "leetcode" }) => {
+    const id = questionId.toLowerCase();
+    const question = available.get(`${id}:${platform}`);
+    const problemKey = question && `${platform}:${question.slug}`;
+    if (!question || selectedIds.has(id) || selectedSlugs.has(problemKey)) {
+      throw new ApiError(400, "Choose distinct LeetCode or GeeksforGeeks questions from the contest sheets.");
     }
-    selectedSlugs.add(question.slug);
+    selectedIds.add(id);
+    selectedSlugs.add(problemKey);
     const level = question.difficulty ?? difficulty;
     if (!difficulties.includes(level)) {
       throw new ApiError(400, `Choose a difficulty for ${question.title}.`);
@@ -222,12 +235,15 @@ export const verifyContestSolve = asyncHandler(async (req, res) => {
   }
   if (await RoomContestSolve.exists(key)) return verified();
 
+  const platform = question.platform ?? "leetcode";
+  const isGfg = platform === "gfg";
+  const platformName = isGfg ? "GeeksforGeeks" : "LeetCode";
   const username = req.user.connectedPlatforms?.find(
-    (platform) => platform.platform?.toLowerCase() === "leetcode",
-  )?.username ?? req.user.leetcodeUsername;
-  if (!username) throw new ApiError(400, "Connect your LeetCode username in your profile first.");
+    (entry) => entry.platform?.toLowerCase() === platform,
+  )?.username?.trim() || req.user[`${platform}Username`]?.trim();
+  if (!username) throw new ApiError(400, `Connect your ${platformName} username in your profile first.`);
 
-  const submissions = await fetchRecentLeetcodeAccepted(username);
+  const submissions = await (isGfg ? fetchGfgAcceptedSolves(username) : fetchRecentLeetcodeAccepted(username));
   const currentContest = await getContest(req.params);
   if (Date.now() >= +verificationDeadline(currentContest)) {
     throw new ApiError(409, "Contest verification is closed.");
@@ -239,7 +255,9 @@ export const verifyContestSolve = asyncHandler(async (req, res) => {
       $setOnInsert: {
         ...key,
         ...submission,
-        leetcodeUsername: username.toLowerCase(),
+        platform,
+        platformUsername: username.toLowerCase(),
+        leetcodeUsername: isGfg ? `gfg:${username.toLowerCase()}` : username.toLowerCase(),
         username: req.user.username,
         points: contest.points[question.difficulty],
       },
@@ -247,7 +265,7 @@ export const verifyContestSolve = asyncHandler(async (req, res) => {
   } catch (error) {
     if (error.code !== 11000) throw error;
     if (!await RoomContestSolve.exists(key)) {
-      throw new ApiError(409, "This LeetCode account already verified this question in the contest.");
+      throw new ApiError(409, `This ${platformName} account already verified this question in the contest.`);
     }
   }
   return verified();

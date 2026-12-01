@@ -7,6 +7,7 @@ import {
   verifyRoomContestSolve,
 } from "../../../api/rooms.api.js";
 import RoomContestForm from "./RoomContestForm.jsx";
+import { contestPlatformNames, contestQuestionUrl } from "./contestPlatform.js";
 
 const pollInterval = 15_000;
 const outlineButton = "rounded-lg border border-gray-700 bg-[#1b1b1b] px-3 py-2 text-sm hover:bg-[#262626] disabled:text-gray-400";
@@ -133,7 +134,7 @@ function ContestStandings({ roomId, contest, now, onContestUpdate }) {
         <>
           <h4 className="font-semibold">Questions</h4>
           {canVerify && <p className="text-sm text-gray-400">
-            Verify each solve promptly. LeetCode returns your 10 most recent accepted submissions.
+            Verify each solve promptly. LeetCode checks your 10 most recent accepted submissions. GeeksforGeeks checks your recorded solve time.
             Only solves submitted during the contest count, and verification closes 3 minutes after it ends.
           </p>}
           <ul className="divide-y divide-gray-800">
@@ -144,10 +145,10 @@ function ContestStandings({ roomId, contest, now, onContestUpdate }) {
                 <li key={question.questionId} className="py-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <a href={`https://leetcode.com/problems/${question.slug}/`} target="_blank" rel="noreferrer"
+                      <a href={contestQuestionUrl(question)} target="_blank" rel="noreferrer"
                         className="font-medium text-[#ff9d3c] hover:underline">{question.title}</a>
                       <p className="text-sm text-gray-400">
-                        <span className="capitalize">{question.difficulty}</span> · {contest.points[question.difficulty]} pts
+                        {contestPlatformNames[question.platform] ?? "LeetCode"} · <span className="capitalize">{question.difficulty}</span> · {contest.points[question.difficulty]} pts
                       </p>
                     </div>
                     {verified ? <span role="status" className="text-green-400">Verified</span> : canVerify && (
