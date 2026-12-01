@@ -1,10 +1,15 @@
 export const difficulties = ["easy", "medium", "hard"];
 
-export function leetcodeSlug(link) {
+const problemHosts = {
+  leetcode: ["leetcode.com", "www.leetcode.com"],
+  gfg: ["geeksforgeeks.org", "www.geeksforgeeks.org", "practice.geeksforgeeks.org"],
+};
+
+export function contestProblemSlug(link, platform) {
   if (!link) return null;
   try {
     const url = new URL(link);
-    if (url.protocol !== "https:" || !["leetcode.com", "www.leetcode.com"].includes(url.hostname)) {
+    if (url.protocol !== "https:" || !problemHosts[platform]?.includes(url.hostname)) {
       return null;
     }
     return /^\/problems\/([a-z0-9-]+)(?:\/|$)/i.exec(url.pathname)?.[1].toLowerCase() ?? null;
@@ -13,11 +18,17 @@ export function leetcodeSlug(link) {
   }
 }
 
+export function contestProblemUrl(platform, slug) {
+  return platform === "gfg"
+    ? `https://www.geeksforgeeks.org/problems/${slug}/1`
+    : `https://leetcode.com/problems/${slug}/`;
+}
+
 export function findContestSubmission(submissions, slug, startsAt, endsAt) {
   let earliest;
   for (const submission of submissions) {
     if (submission.titleSlug !== slug || !submission.id) continue;
-    const submittedAt = new Date(Number(submission.timestamp) * 1000);
+    const submittedAt = submission.solvedAt ?? new Date(Number(submission.timestamp) * 1000);
     if (!(submittedAt >= startsAt && submittedAt < endsAt)) continue;
     if (!earliest || submittedAt < earliest.submittedAt) {
       earliest = { submissionId: String(submission.id), submittedAt };
