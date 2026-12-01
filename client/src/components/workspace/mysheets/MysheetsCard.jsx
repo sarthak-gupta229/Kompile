@@ -1,4 +1,4 @@
-import { CircleCheck, ListChecks } from "lucide-react";
+import { CircleCheck, ListChecks, Video } from "lucide-react";
 import { Link } from "react-router-dom";
 
 export default function MysheetsCard({ sheet }) {
@@ -10,6 +10,13 @@ export default function MysheetsCard({ sheet }) {
       <h2 className="break-words text-lg font-semibold leading-snug text-white">
         {sheet.name}
       </h2>
+
+      {sheet.slug === "master-dsa-gfg-leetcode" && (
+        <span className="flex w-fit items-center gap-1.5 rounded-md bg-orange-500/10 px-2 py-1 text-xs font-medium text-orange-300">
+          <Video size={14} aria-hidden="true" />
+          With videos
+        </span>
+      )}
 
       <p className="line-clamp-2 text-sm leading-snug text-gray-400">
         {sheet.description}
