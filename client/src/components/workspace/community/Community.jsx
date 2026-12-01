@@ -15,12 +15,14 @@ const tabs = [
     label: "Leetcode Rating",
     icon: Diamond,
     valueLabel: "LC Rating",
+    fractionDigits: 2,
   },
   {
     key: "codeforcesRating",
     label: "Codeforces Rating",
     icon: Zap,
     valueLabel: "CF Rating",
+    fractionDigits: 2,
   },
 ];
 
@@ -68,6 +70,7 @@ function Community({ roomId = null }) {
       <Leaderboard
         data={entries}
         valueLabel={activeTab?.valueLabel ?? "Score"}
+        fractionDigits={activeTab?.fractionDigits}
         loading={loading}
         error={error}
       />
