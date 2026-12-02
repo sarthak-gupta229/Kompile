@@ -11,6 +11,11 @@ import {
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 
+function refreshCookieOptions(options, token) {
+  const { exp } = jwt.decode(token);
+  return { ...options, maxAge: Math.max(0, exp * 1000 - Date.now()) };
+}
+
 const generateAccessAndRefreshTokens = async (userId) => {
   try {
     const user = await User.findById(userId);
@@ -144,7 +149,7 @@ const login = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .cookie("accessToken", accessToken, options)
-    .cookie("refreshToken", refreshToken, options)
+    .cookie("refreshToken", refreshToken, refreshCookieOptions(options, refreshToken))
     .json(
       new ApiResponse(
         200,
@@ -266,7 +271,7 @@ const resendEmailVerification = asyncHandler(async (req, res) => {
 
 const refreshAccessToken = asyncHandler(async (req, res) => {
   const incomingRefreshToken =
-    req.cookies.refreshToken || req.body.refreshToken;
+    req.cookies?.refreshToken || req.body?.refreshToken;
   if (!incomingRefreshToken) {
     throw new ApiError(401, "Unauthorized access");
   }
@@ -287,15 +292,19 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
       secure: process.env.NODE_ENV === "production",
       sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
     };
-    const { accessToken, refreshToken: newRefreshToken } =
-      await generateAccessAndRefreshTokens(user._id);
-
-    user.refreshToken = newRefreshToken;
-    await user.save();
+    const [accessToken, newRefreshToken] = await Promise.all([
+      user.generateAccessToken(),
+      user.generateRefreshToken(),
+    ]);
+    const update = await User.updateOne(
+      { _id: user._id, refreshToken: incomingRefreshToken },
+      { $set: { refreshToken: newRefreshToken } },
+    );
+    if (!update.matchedCount) throw new ApiError(401, "Invalid refresh token");
     return res
       .status(200)
       .cookie("accessToken", accessToken, options)
-      .cookie("refreshToken", newRefreshToken, options)
+      .cookie("refreshToken", newRefreshToken, refreshCookieOptions(options, newRefreshToken))
       .json(
         new ApiResponse(
           200,
@@ -424,7 +433,7 @@ export const googleAuthCallback = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .cookie("accessToken", accessToken, options)
-    .cookie("refreshToken", refreshToken, options)
+    .cookie("refreshToken", refreshToken, refreshCookieOptions(options, refreshToken))
     .redirect(`${process.env.CLIENT_URL}/oauth-success`);
 });
 
