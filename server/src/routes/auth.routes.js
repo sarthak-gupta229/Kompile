@@ -1,5 +1,7 @@
 import { Router } from "express";
-import passport from "passport";
+import crypto from "node:crypto";
+import passport, { googleConfigured } from "../config/passport.js";
+import { ApiError } from "../utils/api-error.js";
 import {
   changeCurrentPassword,
   forgotPasswordRequest,
@@ -34,20 +36,35 @@ router.route("/verify-email/:verificationToken").get(verifyEmail);
 router.route("/refresh-token").post(refreshAccessToken);
 router.route("/resend-email-verification").post(resendEmailVerification);
 
-// Google OAuth — session:false because the app uses stateless JWT cookies
-router.route("/google").get(
-  passport.authenticate("google", {
-    scope: ["profile", "email"],
-    session: false,
-  }),
-);
-router.route("/google/callback").get(
-  passport.authenticate("google", {
-    session: false,
-    failureRedirect: `${process.env.CLIENT_URL}/login?error=google_auth_failed`,
-  }),
-  googleAuthCallback,
-);
+const googleStateCookie = "kompileGoogleState";
+const googleCookieOptions = () => ({
+  httpOnly: true,
+  sameSite: "lax",
+  secure: process.env.NODE_ENV === "production",
+});
+const googleFailureUrl = () => `${(process.env.CLIENT_URL || "http://localhost:5173").replace(/\/+$/, "")}/login?error=google_auth_failed`;
+
+router.get("/google", (req, res, next) => {
+  if (!googleConfigured) return next(new ApiError(503, "Google sign-in is not configured."));
+  const state = crypto.randomBytes(32).toString("hex");
+  res.cookie(googleStateCookie, state, { ...googleCookieOptions(), maxAge: 10 * 60_000 });
+  return passport.authenticate("google", { scope: ["profile", "email"], session: false, state })(req, res, next);
+});
+
+router.get("/google/callback", (req, res, next) => {
+  const expected = req.cookies?.[googleStateCookie];
+  const received = req.query.state;
+  res.clearCookie(googleStateCookie, googleCookieOptions());
+  if (!googleConfigured || !/^[a-f0-9]{64}$/.test(expected ?? "") ||
+      typeof received !== "string" || !/^[a-f0-9]{64}$/.test(received) ||
+      !crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(received))) {
+    return res.redirect(googleFailureUrl());
+  }
+  return passport.authenticate("google", { session: false, failureRedirect: googleFailureUrl() })(req, res, (error) => {
+    if (error) return res.redirect(googleFailureUrl());
+    next();
+  });
+}, googleAuthCallback);
 router
   .route("/forgot-password")
   .post(userForgotPasswordValidator(), validate, forgotPasswordRequest);

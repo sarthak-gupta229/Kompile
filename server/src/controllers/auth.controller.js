@@ -11,6 +11,9 @@ import {
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 
+const clientUrl = () => (process.env.CLIENT_URL || "http://localhost:5173").replace(/\/+$/, "");
+const normalizeEmail = (email) => typeof email === "string" ? email.trim().toLowerCase() : "";
+
 function refreshCookieOptions(options, token) {
   const { exp } = jwt.decode(token);
   return { ...options, maxAge: Math.max(0, exp * 1000 - Date.now()) };
@@ -34,13 +37,16 @@ const generateAccessAndRefreshTokens = async (userId) => {
 
 const registerUser = asyncHandler(async (req, res) => {
   const {
-    email,
-    username,
+    email: suppliedEmail,
+    username: suppliedUsername,
     password,
     confirmPassword,
     leetcodeUsername,
     githubUsername,
   } = req.body;
+
+  const email = normalizeEmail(suppliedEmail);
+  const username = suppliedUsername.toLowerCase();
 
   if (password !== confirmPassword) {
     throw new ApiError(400, "Passwords do not match");
@@ -84,7 +90,7 @@ const registerUser = asyncHandler(async (req, res) => {
     subject: "Verify Email",
     mailgenContent: emailVerificationMailgenContent(
       user.username,
-      `${process.env.CORS_ORIGIN}/verify-email/${unHashedToken}`,
+      `${clientUrl()}/verify-email/${unHashedToken}`,
     ),
   });
 
@@ -101,7 +107,8 @@ const registerUser = asyncHandler(async (req, res) => {
 });
 
 const login = asyncHandler(async (req, res) => {
-  let { email, username, password } = req.body;
+  const { password } = req.body;
+  const email = normalizeEmail(req.body.email);
   if (!email) {
     throw new ApiError(400, "email is required");
   }
@@ -138,7 +145,7 @@ const login = asyncHandler(async (req, res) => {
   }
 
   const loggedInUser = await User.findById(user._id).select(
-    "-password -refreshToken -emailVerificationToken -emailVerificationExpiry",
+    "-password -refreshToken -emailVerificationToken -emailVerificationExpiry -forgotPasswordToken -forgotPasswordExpiry",
   );
   const options = {
     httpOnly: true,
@@ -211,10 +218,6 @@ const verifyEmail = asyncHandler(async (req, res) => {
   });
 
   if (!user) {
-    const alreadyVerified = await User.findOne({
-      isEmailVerified: true,
-      emailVerificationToken: undefined,
-    });
     throw new ApiError(400, "Token is invalid or expired");
   }
 
@@ -231,12 +234,12 @@ const verifyEmail = asyncHandler(async (req, res) => {
 
 const resendEmailVerification = asyncHandler(async (req, res) => {
  
-  const { email } = req.body;
+  const email = normalizeEmail(req.body?.email);
   if (!email) {
     throw new ApiError(400, "Email is required");
   }
 
-  const user = await User.findOne({ email: email.toLowerCase().trim() });
+  const user = await User.findOne({ email });
   if (!user) {
   
     return res
@@ -260,7 +263,7 @@ const resendEmailVerification = asyncHandler(async (req, res) => {
     subject: "Verify Email",
     mailgenContent: emailVerificationMailgenContent(
       user.username,
-      `${process.env.CORS_ORIGIN}/verify-email/${unHashedToken}`,
+      `${clientUrl()}/verify-email/${unHashedToken}`,
     ),
   });
 
@@ -275,54 +278,52 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
   if (!incomingRefreshToken) {
     throw new ApiError(401, "Unauthorized access");
   }
+  let decodedToken;
   try {
-    let decodedToken = jwt.verify(
-      incomingRefreshToken,
-      process.env.REFRESH_TOKEN_SECRET,
-    );
-    let user = await User.findById(decodedToken?._id);
-    if (!user) {
-      throw new ApiError(401, "Invalid refresh token");
-    }
-    if (incomingRefreshToken !== user?.refreshToken) {
-      throw new ApiError(401, "Refresh token is expired");
-    }
-    let options = {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-    };
-    const [accessToken, newRefreshToken] = await Promise.all([
-      user.generateAccessToken(),
-      user.generateRefreshToken(),
-    ]);
-    const update = await User.updateOne(
-      { _id: user._id, refreshToken: incomingRefreshToken },
-      { $set: { refreshToken: newRefreshToken } },
-    );
-    if (!update.matchedCount) throw new ApiError(401, "Invalid refresh token");
-    return res
-      .status(200)
-      .cookie("accessToken", accessToken, options)
-      .cookie("refreshToken", newRefreshToken, refreshCookieOptions(options, newRefreshToken))
-      .json(
-        new ApiResponse(
-          200,
-          { accessToken, newRefreshToken },
-          "Access token refreshed",
-        ),
-      );
-  } catch (error) {
+    decodedToken = jwt.verify(incomingRefreshToken, process.env.REFRESH_TOKEN_SECRET);
+  } catch {
     throw new ApiError(401, "Invalid refresh token");
   }
+  if (!decodedToken?._id) throw new ApiError(401, "Invalid refresh token");
+  let user = await User.findById(decodedToken?._id);
+  if (!user) {
+    throw new ApiError(401, "Invalid refresh token");
+  }
+  if (incomingRefreshToken !== user?.refreshToken) {
+    throw new ApiError(401, "Refresh token is expired");
+  }
+  let options = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+  };
+  const [accessToken, newRefreshToken] = await Promise.all([
+    user.generateAccessToken(),
+    user.generateRefreshToken(),
+  ]);
+  const update = await User.updateOne(
+    { _id: user._id, refreshToken: incomingRefreshToken },
+    { $set: { refreshToken: newRefreshToken } },
+  );
+  if (!update.matchedCount) throw new ApiError(401, "Invalid refresh token");
+  return res
+    .status(200)
+    .cookie("accessToken", accessToken, options)
+    .cookie("refreshToken", newRefreshToken, refreshCookieOptions(options, newRefreshToken))
+    .json(
+      new ApiResponse(
+        200,
+        { accessToken, newRefreshToken },
+        "Access token refreshed",
+      ),
+    );
 });
 
 const forgotPasswordRequest = asyncHandler(async (req, res) => {
-  let { email } = req.body;
-  let user = await User.findOne({ email });
-  if (!user) {
-    throw new ApiError(404, "User does not exists", []);
-  }
+  const email = normalizeEmail(req.body.email);
+  const user = await User.findOne({ email });
+  const response = new ApiResponse(200, {}, "If that email exists, a password reset link has been sent.");
+  if (!user) return res.status(200).json(response);
 
   const { hashedToken, unHashedToken, tokenExpiry } =
     await user.generateTemporaryToken();
@@ -332,7 +333,7 @@ const forgotPasswordRequest = asyncHandler(async (req, res) => {
 
   const redirectBase =
     process.env.FORGOT_PASSWORD_REDIRECT_URL ||
-    `${process.env.CLIENT_URL || "http://localhost:5173"}/forgot-password`;
+    `${clientUrl()}/forgot-password`;
   const resetUrl = `${redirectBase.replace(/\/$/, "")}/${unHashedToken}`;
 
   await sendEmail({
@@ -340,15 +341,7 @@ const forgotPasswordRequest = asyncHandler(async (req, res) => {
     subject: "Password reset request",
     mailgenContent: forgotPasswordMailgenContent(user.username, resetUrl),
   });
-  return res
-    .status(200)
-    .json(
-      new ApiResponse(
-        200,
-        {},
-        "Password reset mail has been sent on your mail id",
-      ),
-    );
+  return res.status(200).json(response);
 });
 
 const resetForgotPassword = asyncHandler(async (req, res) => {
@@ -367,6 +360,7 @@ const resetForgotPassword = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Token is invalid or expired");
   }
   user.password = newPassword;
+  user.refreshToken = "";
   user.forgotPasswordToken = undefined;
   user.forgotPasswordExpiry = undefined;
   await user.save({ validateBeforeSave: false });
@@ -386,6 +380,9 @@ const changeCurrentPassword = asyncHandler(async (req, res) => {
   }
 
   user.password = newPassword;
+  user.refreshToken = "";
+  user.forgotPasswordToken = undefined;
+  user.forgotPasswordExpiry = undefined;
   await user.save({ validateBeforeSave: false });
 
   return res
@@ -434,7 +431,7 @@ export const googleAuthCallback = asyncHandler(async (req, res) => {
     .status(200)
     .cookie("accessToken", accessToken, options)
     .cookie("refreshToken", refreshToken, refreshCookieOptions(options, refreshToken))
-    .redirect(`${process.env.CLIENT_URL}/oauth-success`);
+    .redirect(`${clientUrl()}/oauth-success`);
 });
 
 export {

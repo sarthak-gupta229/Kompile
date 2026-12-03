@@ -1,4 +1,5 @@
 import { createContext, useState, useEffect } from "react";
+import { sessionExpiredEvent } from "../api/axiosInstance.js";
 import { getCurrentUser } from "../api/auth.api";
 
 export const UserContext = createContext();
@@ -7,7 +8,6 @@ const defaultUser = {
   role: "user",
   name: "",
   email: "",
-  password: "",
   firstName: "",
   lastName: "",
   bio: "",
@@ -68,17 +68,24 @@ export const UserProvider = ({ children }) => {
 
   // Restore session on page reload using the httpOnly cookie
   useEffect(() => {
+    let active = true;
+    const expireSession = () => setUser(defaultUser);
+    window.addEventListener(sessionExpiredEvent, expireSession);
     getCurrentUser()
       .then((res) => {
         const data = res?.data || res;
-        if (data) login(data);
+        if (active && data?.email) login(data);
       })
       .catch(() => {
         // Not authenticated — stay as default user
       })
       .finally(() => {
-        setIsAuthLoading(false);
+        if (active) setIsAuthLoading(false);
       });
+    return () => {
+      active = false;
+      window.removeEventListener(sessionExpiredEvent, expireSession);
+    };
   }, []);
 
   const logout = () => {

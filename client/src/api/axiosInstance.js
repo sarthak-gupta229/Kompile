@@ -8,6 +8,8 @@ const axiosInstance = axios.create({
   },
 });
 
+export const sessionExpiredEvent = "kompile:session-expired";
+
 let refreshInFlight;
 let sessionVersion = 0;
 
@@ -39,7 +41,14 @@ axiosInstance.interceptors.response.use(undefined, async (error) => {
 
   config.retriedAfterRefresh = true;
   if (config.sessionVersion === sessionVersion) {
-    refreshInFlight ??= refreshSession().finally(() => { refreshInFlight = undefined; });
+    refreshInFlight ??= refreshSession()
+      .catch((refreshError) => {
+        if (refreshError.response?.status === 401) {
+          globalThis.window?.dispatchEvent(new Event(sessionExpiredEvent));
+        }
+        throw refreshError;
+      })
+      .finally(() => { refreshInFlight = undefined; });
     await refreshInFlight;
   }
   return axiosInstance(config);

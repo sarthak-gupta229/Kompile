@@ -167,7 +167,7 @@ userSchema.pre("save", async function () {
 });
 
 userSchema.methods.isPasswordCorrect = async function (password) {
-  return bcrypt.compare(password, this.password);
+  return typeof password === "string" && Boolean(this.password) && bcrypt.compare(password, this.password);
 };
 
 userSchema.methods.generateAccessToken = async function () {

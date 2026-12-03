@@ -2,7 +2,11 @@ import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { User } from "../models/user.models.js";
 
-passport.use(
+export const googleConfigured = Boolean(
+  process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && process.env.GOOGLE_CALLBACK_URL,
+);
+
+if (googleConfigured) passport.use(
   new GoogleStrategy(
     {
       clientID: process.env.GOOGLE_CLIENT_ID,
@@ -11,10 +15,9 @@ passport.use(
     },
     async (accessToken, refreshToken, profile, done) => {
       try {
-        const email = profile.emails?.[0]?.value;
-        if (!email) {
-          return done(new Error("No email returned from Google"), null);
-        }
+        const accountEmail = profile.emails?.find((entry) => entry.verified === true);
+        const email = accountEmail?.value?.trim().toLowerCase();
+        if (!email) return done(null, false);
 
        
         let user = await User.findOne({ googleId: profile.id });
@@ -26,9 +29,6 @@ passport.use(
           user.googleId = profile.id;
           // Google guarantees email ownership, so mark as verified
           user.isEmailVerified = true;
-          if (!user.authProvider || user.authProvider === "local") {
-            user.authProvider = "google";
-          }
           await user.save({ validateBeforeSave: false });
           return done(null, user);
         }
