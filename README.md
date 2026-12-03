@@ -119,3 +119,11 @@ Paths below are relative to `/api/v1`. Signed-in endpoints use the session cooki
 | Contest management | `POST /rooms/:roomId/contests`, `GET /rooms/:roomId/contests/catalog`, `POST /rooms/:roomId/contests/:contestId/end`, `PATCH /rooms/:roomId/members/:userId/contest-permission` | Room admins manage creator access. Admins and delegated creators can create contests and browse the catalog. Admins and the contest creator can end a live contest |
 
 See the [database reference](kompile-database-prd.md) for collections, indexes, and data flows.
+
+## Contributing
+
+See the [contribution guidelines](CONTRIBUTING.md) for local setup, issue reports, and pull requests.
+
+## License
+
+Kompile is available under the [MIT License](LICENSE).
