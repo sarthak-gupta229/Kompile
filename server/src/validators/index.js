@@ -26,7 +26,7 @@ const userRegisterValidator = () => {
 
 const userLoginValidator = () => {
   return [
-    body("email").optional().isEmail().withMessage("Invalid Email"),
+    body("email").trim().isEmail().withMessage("Invalid Email"),
     body("password").notEmpty().withMessage("password is required"),
   ];
 };
@@ -41,6 +41,7 @@ const userChangeCurrentPasswordValidator = () => {
 const userForgotPasswordValidator = () => {
   return [
     body("email")
+      .trim()
       .notEmpty()
       .withMessage("Email is required")
       .isEmail()

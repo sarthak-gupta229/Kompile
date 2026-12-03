@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useContext } from "react";
 import { UserContext } from "../../context/UserContext";
 import GridComponent from "../../components/GridComponent";
@@ -109,6 +109,8 @@ function Login() {
   const [form, setForm] = useState({ email: "", password: "" });
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const googleError = ["google_auth_failed", "oauth_failed"].includes(searchParams.get("error"));
 
   const { login } = useContext(UserContext);
 
@@ -134,12 +136,16 @@ function Login() {
         navigate("/workspace", { replace: true });
       }
     } catch (error) {
+      if (error.response?.status === 403) {
+        sessionStorage.setItem("pendingVerificationEmail", form.email.trim());
+        navigate("/verify-email");
+        return;
+      }
       const message =
         error?.response?.data?.message ||
         error?.message ||
         "Login failed. Please try again.";
       toast.error(message);
-      console.log(error);
     } finally {
       setIsLoading(false);
     }
@@ -222,6 +228,11 @@ function Login() {
                 </Link>
               </p>
 
+              {googleError && (
+                <p role="alert" className="mb-4 rounded-lg border border-red-900 bg-red-950 p-3 text-sm text-red-200">
+                  Google sign-in couldn’t be completed. Try again or sign in with email.
+                </p>
+              )}
               <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="email" className="text-gray-300 text-sm">
