@@ -48,7 +48,7 @@ router.get("/google", (req, res, next) => {
   if (!googleConfigured) return next(new ApiError(503, "Google sign-in is not configured."));
   const state = crypto.randomBytes(32).toString("hex");
   res.cookie(googleStateCookie, state, { ...googleCookieOptions(), maxAge: 10 * 60_000 });
-  return passport.authenticate("google", { scope: ["profile", "email"], session: false, state })(req, res, next);
+  return passport.authenticate("google", { scope: ["openid", "profile", "email"], session: false, state })(req, res, next);
 });
 
 router.get("/google/callback", (req, res, next) => {
@@ -58,12 +58,18 @@ router.get("/google/callback", (req, res, next) => {
   if (!googleConfigured || !/^[a-f0-9]{64}$/.test(expected ?? "") ||
       typeof received !== "string" || !/^[a-f0-9]{64}$/.test(received) ||
       !crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(received))) {
+    console.warn("[Google OAuth] Callback rejected: configuration or state validation failed");
     return res.redirect(googleFailureUrl());
   }
-  return passport.authenticate("google", { session: false, failureRedirect: googleFailureUrl() })(req, res, (error) => {
-    if (error) return res.redirect(googleFailureUrl());
+  return passport.authenticate("google", { session: false }, (error, user, info) => {
+    if (error || !user) {
+      const reason = error ? "callback_error" : info?.reason ?? "provider_rejected";
+      console.warn("[Google OAuth] Callback failed:", reason);
+      return res.redirect(googleFailureUrl());
+    }
+    req.user = user;
     next();
-  });
+  })(req, res, next);
 }, googleAuthCallback);
 router
   .route("/forgot-password")

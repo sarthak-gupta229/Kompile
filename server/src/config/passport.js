@@ -15,22 +15,35 @@ if (googleConfigured) passport.use(
     },
     async (accessToken, refreshToken, profile, done) => {
       try {
-        const accountEmail = profile.emails?.find((entry) => entry.verified === true);
-        const email = accountEmail?.value?.trim().toLowerCase();
-        if (!email) return done(null, false);
+        if (typeof profile.id !== "string" || !profile.id) {
+          return done(null, false, { reason: "missing_google_id" });
+        }
 
-       
         let user = await User.findOne({ googleId: profile.id });
         if (user) return done(null, user);
 
-        
+        const accountEmail = profile.emails?.find((entry) => entry.verified === true);
+        const email = accountEmail?.value?.trim().toLowerCase();
+        if (!email) return done(null, false, { reason: "missing_verified_email" });
+
         user = await User.findOne({ email });
         if (user) {
-          user.googleId = profile.id;
-          // Google guarantees email ownership, so mark as verified
-          user.isEmailVerified = true;
-          await user.save({ validateBeforeSave: false });
-          return done(null, user);
+          // Google is authoritative for Gmail and Google Workspace addresses.
+          const hostedDomain = profile._json?.hd;
+          if (!email.endsWith("@gmail.com") &&
+              !(typeof hostedDomain === "string" && hostedDomain)) {
+            return done(null, false, { reason: "google_email_link_unavailable" });
+          }
+
+          const linkedUser = await User.findOneAndUpdate(
+            { _id: user._id, email, $or: [{ googleId: null }, { googleId: profile.id }] },
+            { $set: { googleId: profile.id, isEmailVerified: true } },
+            { new: true },
+          );
+          if (!linkedUser) {
+            return done(null, false, { reason: "google_email_link_unavailable" });
+          }
+          return done(null, linkedUser);
         }
 
         
