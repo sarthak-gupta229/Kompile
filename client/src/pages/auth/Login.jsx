@@ -110,7 +110,8 @@ function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const googleError = ["google_auth_failed", "oauth_failed"].includes(searchParams.get("error"));
+  const authError = searchParams.get("error");
+  const googleError = ["google_auth_failed", "oauth_failed"].includes(authError);
 
   const { login } = useContext(UserContext);
 
@@ -230,7 +231,9 @@ function Login() {
 
               {googleError && (
                 <p role="alert" className="mb-4 rounded-lg border border-red-900 bg-red-950 p-3 text-sm text-red-200">
-                  Google sign-in couldn’t be completed. Try again or sign in with email.
+                  {authError === "oauth_failed"
+                    ? "Google sign-in completed, but Kompile couldn’t start your session. Try again in your usual browser or sign in with email."
+                    : "Google sign-in couldn’t be completed. Try again or sign in with email."}
                 </p>
               )}
               <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
