@@ -305,7 +305,7 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
     { _id: user._id, refreshToken: incomingRefreshToken },
     { $set: { refreshToken: newRefreshToken } },
   );
-  if (!update.matchedCount) throw new ApiError(401, "Invalid refresh token");
+  if (!update.matchedCount) throw new ApiError(409, "Session changed during refresh");
   return res
     .status(200)
     .cookie("accessToken", accessToken, options)

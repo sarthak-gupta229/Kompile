@@ -1,4 +1,4 @@
-import axiosInstance from "./axiosInstance";
+import axiosInstance, { markSessionChanged } from "./axiosInstance";
 
 export const registerUser = async ({
   username,
@@ -24,6 +24,7 @@ export const loginUser = async ({ email, password }) => {
     email,
     password,
   });
+  markSessionChanged();
   return data;
 };
 

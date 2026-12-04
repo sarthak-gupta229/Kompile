@@ -79,6 +79,16 @@ npm run dev
 
 Open [localhost:5173](http://localhost:5173). On a fresh database, run `npm run seed:master-dsa` and `npm run seed:companies` from `server` to import the bundled Master DSA, Advanced DSA, and company question data. The Love Babbar and Striver A2Z migrations read from existing MongoDB source collections.
 
+### Production sign-in
+
+Vercel forwards requests under `/api/v1` to Render through the rewrite in [client/vercel.json](client/vercel.json). This lets the browser use the frontend origin for the Google sign-in link, callback, and session cookies.
+
+1. In Google Cloud, add `https://kompile-eight.vercel.app/api/v1/auth/google/callback` to the OAuth client's authorized redirect URIs.
+2. In Render, set `GOOGLE_CALLBACK_URL=https://kompile-eight.vercel.app/api/v1/auth/google/callback` and ensure `CLIENT_URL` and `CORS_ORIGIN` use `https://kompile-eight.vercel.app`.
+3. In Vercel, set the production build variable `VITE_API_BASE_URL=/api/v1` and deploy the frontend with the rewrite.
+
+After deploying, verify that `/api/v1/healthcheck` on the Vercel domain returns JSON. Then sign in with Google and reload the workspace with third-party cookies blocked.
+
 ## Routes
 
 ### Browser pages
