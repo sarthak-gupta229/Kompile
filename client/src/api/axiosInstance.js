@@ -13,6 +13,10 @@ export const sessionExpiredEvent = "kompile:session-expired";
 let refreshInFlight;
 let sessionVersion = 0;
 
+export function markSessionChanged() {
+  sessionVersion += 1;
+}
+
 axiosInstance.interceptors.request.use((config) => {
   config.sessionVersion = sessionVersion;
   return config;
@@ -26,12 +30,13 @@ async function refreshSession() {
   } else {
     await refresh();
   }
-  sessionVersion += 1;
+  markSessionChanged();
 }
 
 axiosInstance.interceptors.response.use(undefined, async (error) => {
   const { config, response } = error;
-  if (response?.status !== 401 || !config || config.retriedAfterRefresh) throw error;
+  if (response?.status !== 401 || !config || config.retriedAfterRefresh ||
+      config.skipSessionRefresh) throw error;
 
   const path = (config.url ?? "").replace(/^\/+/, "");
   const authRequest = path.startsWith("auth/");
@@ -42,11 +47,20 @@ axiosInstance.interceptors.response.use(undefined, async (error) => {
   config.retriedAfterRefresh = true;
   if (config.sessionVersion === sessionVersion) {
     refreshInFlight ??= refreshSession()
-      .catch((refreshError) => {
-        if (refreshError.response?.status === 401) {
-          globalThis.window?.dispatchEvent(new Event(sessionExpiredEvent));
+      .catch(async (refreshError) => {
+        const status = refreshError.response?.status;
+        if (status !== 401 && status !== 409) throw refreshError;
+        const refreshVersion = config.sessionVersion;
+        if (refreshVersion !== sessionVersion) return;
+        try {
+          await axiosInstance.get("/auth/current-user", { skipSessionRefresh: true });
+        } catch (sessionError) {
+          if (status === 401 && sessionError.response?.status === 401 &&
+              refreshVersion === sessionVersion) {
+            globalThis.window?.dispatchEvent(new Event(sessionExpiredEvent));
+          }
+          throw sessionError;
         }
-        throw refreshError;
       })
       .finally(() => { refreshInFlight = undefined; });
     await refreshInFlight;

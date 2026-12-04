@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useContext } from "react";
 import { UserContext } from "../../context/UserContext";
 import GridComponent from "../../components/GridComponent";
-import { loginUser } from "../../api/auth.api";
+import { getCurrentUser, loginUser } from "../../api/auth.api";
 import DigitalRain from "../../components/DigitalRain";
 import { toast } from "react-hot-toast";
 
@@ -131,8 +131,12 @@ function Login() {
         password: form.password,
       });
       if (response.statusCode === 200) {
-        const loggedInUser = response.data.user;
-        login(loggedInUser);
+        const session = await getCurrentUser().catch(() => null);
+        if (!session?.data?.email) {
+          toast.error("Kompile couldn’t verify your session. Please try again.");
+          return;
+        }
+        login(session.data);
         toast.success(response.message || "Logged in successfully!");
         navigate("/workspace", { replace: true });
       }
