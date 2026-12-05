@@ -1,4 +1,5 @@
 import axios from "axios";
+import { ApiError } from "../utils/api-error.js";
 import { ContestEvent } from "../models/contestEvent.models.js";
 
 const ALLOWED_PLATFORMS = [
@@ -39,8 +40,11 @@ export const fetchAndStoreContests = async () => {
       timeout: 15000,
     });
   } catch (err) {
-    console.error("Failed to fetch contests from clist.by:", err.message);
-    throw err;
+    const upstreamStatus = err.response?.status;
+    const message = Number.isInteger(upstreamStatus)
+      ? `CLIST contest request failed (HTTP ${upstreamStatus}).`
+      : "CLIST contest request failed before receiving a response.";
+    throw new ApiError(502, message);
   }
 
   const contests = response.data?.objects || [];
