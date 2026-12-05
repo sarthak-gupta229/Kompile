@@ -49,7 +49,7 @@ export const buildLeaderboard = async ({
 
     const users = await User.find(filter)
       .select("username avatar stats.totalQuestions")
-      .sort({ "stats.totalQuestions": -1 })
+      .sort({ "stats.totalQuestions": -1, _id: 1 })
       .skip(skip)
       .limit(limit)
       .lean();
@@ -71,6 +71,7 @@ export const buildLeaderboard = async ({
   if (!userIds) {
     const profiles = await PlatformProfile.aggregate([
       { $match: match },
+      { $sort: { "stats.contestRating": -1, _id: 1 } },
       {
         $lookup: {
           from: User.collection.name,
@@ -84,7 +85,6 @@ export const buildLeaderboard = async ({
         },
       },
       { $unwind: "$user" },
-      { $sort: { "stats.contestRating": -1 } },
       { $skip: skip },
       { $limit: limit },
     ]);

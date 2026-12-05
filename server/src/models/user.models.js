@@ -156,6 +156,8 @@ const userSchema = new Schema(
   },
 );
 
+userSchema.index({ "stats.totalQuestions": -1, _id: 1 });
+
 userSchema.index({ role: 1 }, {
   unique: true,
   partialFilterExpression: { role: "superAdmin" },
@@ -278,6 +280,7 @@ const platformProfileSchema = new Schema(
     timestamps: true,
   },
 );
+platformProfileSchema.index({ platform: 1, "stats.contestRating": -1, _id: 1 });
 platformProfileSchema.index({ userId: 1, platform: 1 }, { unique: true });
 export const PlatformProfile = mongoose.model(
   "PlatformProfile",
