@@ -13,7 +13,7 @@ connectDB()
     });
 
     fetchAndStoreContests().catch((err) =>
-      console.error("Initial contest sync failed:", err),
+      console.error("Initial contest sync failed:", err.message),
     );
     scheduleContestSync();
   })

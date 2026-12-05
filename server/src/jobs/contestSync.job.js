@@ -5,7 +5,7 @@ export const scheduleContestSync = () => {
   // every 6 hours
   cron.schedule("0 */6 * * *", () => {
     fetchAndStoreContests().catch((err) =>
-      console.error("Scheduled contest sync failed:", err),
+      console.error("Scheduled contest sync failed:", err.message),
     );
   });
 };

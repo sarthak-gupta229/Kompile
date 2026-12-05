@@ -4,6 +4,7 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import passport from "./config/passport.js";
+import { requestTiming } from "./middlewares/requestTiming.middleware.js";
 import healthCheckRouter from "./routes/healthcheck.routes.js";
 import authRouter from "./routes/auth.routes.js";
 import userRouter from "./routes/user.routes.js";
@@ -19,6 +20,7 @@ import contestEventRouter from "./routes/contestEvent.routes.js";
 let app = express();
 
 app.set("trust proxy", 1);
+app.use(requestTiming);
 
 const allowedOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim().replace(/\/$/, ""))
