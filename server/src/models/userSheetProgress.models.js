@@ -37,6 +37,7 @@ const userSheetProgressSchema = new Schema(
 userSheetProgressSchema.index({ userId: 1, questionId: 1 }, { unique: true });
 
 userSheetProgressSchema.index({ userId: 1, sheetId: 1 });
+userSheetProgressSchema.index({ userId: 1, completed: 1, sheetId: 1 });
 
 export const UserSheetProgress = model(
   "UserSheetProgress",

@@ -1,6 +1,7 @@
 import { ApiResponse } from "../utils/api-response.js";
 import { ApiError } from "../utils/api-error.js";
 import { asyncHandler } from "../utils/async-handler.js";
+import { recordServerTiming } from "../utils/server-timing.js";
 import mongoose from "mongoose";
 import { Sheet } from "../models/sheet.models.js";
 import { SheetTopic } from "../models/sheetTopic.models.js";
@@ -8,6 +9,7 @@ import { SheetQuestion } from "../models/sheetQuestion.models.js";
 import { UserSheetProgress } from "../models/userSheetProgress.models.js";
 
 export const getSheetDetail = asyncHandler(async (req, res) => {
+  const startedAt = performance.now();
   const { slug } = req.params;
   const sheet = await Sheet.findOne({ slug, deletedAt: null }).lean();
 
@@ -27,19 +29,21 @@ export const getSheetDetail = asyncHandler(async (req, res) => {
     progress.map((p) => [p.questionId.toString(), p]),
   );
 
-  const questionsWithStatus = questions.map((q) => {
-    const p = progressMap.get(q._id.toString());
-    return {
-      ...q,
-      completed: p?.completed ?? false,
-      bookmarked: p?.bookmarked ?? false,
-    };
-  });
+  const questionsByTopic = new Map();
+  for (const question of questions) {
+    const key = String(question.topicId);
+    const status = progressMap.get(String(question._id));
+    const topicQuestions = questionsByTopic.get(key) ?? [];
+    topicQuestions.push({
+      ...question,
+      completed: status?.completed ?? false,
+      bookmarked: status?.bookmarked ?? false,
+    });
+    questionsByTopic.set(key, topicQuestions);
+  }
 
   const topicWithQuestions = topics.map((topic) => {
-    const topicQuestions = questionsWithStatus.filter(
-      (q) => q.topicId.toString() === topic._id.toString(),
-    );
+    const topicQuestions = questionsByTopic.get(String(topic._id)) ?? [];
 
     const solvedCount = topicQuestions.filter((q) => q.completed).length;
     const bookmarkedCount = topicQuestions.filter((q) => q.bookmarked).length;
@@ -56,6 +60,7 @@ export const getSheetDetail = asyncHandler(async (req, res) => {
   const overallSolved = progress.filter((p) => p.completed).length;
   const overallBookmarked = progress.filter((p) => p.bookmarked).length;
 
+  recordServerTiming(res, "sheet_data", startedAt);
   return res.status(200).json(
     new ApiResponse(
       200,
@@ -143,25 +148,26 @@ export const toggleBookmark = asyncHandler(async (req, res) => {
 });
 
 export const getAllSheets = asyncHandler(async (req, res) => {
-  const sheets = await Sheet.find({ deletedAt: null }).lean();
+  const startedAt = performance.now();
+  const [sheets, progress] = await Promise.all([
+    Sheet.find({ deletedAt: null }).lean(),
+    UserSheetProgress.aggregate([
+      { $match: { userId: req.user._id, completed: true } },
+      { $group: { _id: "$sheetId", solved: { $sum: 1 } } },
+    ]),
+  ]);
 
-  const withProgress = await Promise.all(
-    sheets.map(async (sheet) => {
-      const solved = await UserSheetProgress.countDocuments({
-        userId: req.user._id,
-        sheetId: sheet._id,
-        completed: true,
-      });
-      return {
-        ...sheet,
-        solvedCount: solved,
-        percentSolved: sheet.totalQuestions
-          ? Math.round((solved / sheet.totalQuestions) * 100)
-          : 0,
-      };
-    }),
-  );
+  const solvedBySheet = new Map(progress.map(({ _id, solved }) => [String(_id), solved]));
+  const withProgress = sheets.map((sheet) => {
+    const solvedCount = solvedBySheet.get(String(sheet._id)) ?? 0;
+    return {
+      ...sheet,
+      solvedCount,
+      percentSolved: sheet.totalQuestions ? Math.round((solvedCount / sheet.totalQuestions) * 100) : 0,
+    };
+  });
 
+  recordServerTiming(res, "sheets_data", startedAt);
   return res
     .status(200)
     .json(new ApiResponse(200, withProgress, "Sheets fetched"));

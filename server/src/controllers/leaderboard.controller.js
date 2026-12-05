@@ -1,10 +1,12 @@
 import { asyncHandler } from "../utils/async-handler.js";
+import { recordServerTiming } from "../utils/server-timing.js";
 import { ApiError } from "../utils/api-error.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { buildLeaderboard, buildRoomContestLeaderboard } from "../services/leaderboard.service.js";
 import { RoomMember } from "../models/roomMember.models.js";
 
 export const getGlobalLeaderboard = asyncHandler(async (req, res) => {
+  const startedAt = performance.now();
   const { metric = "totalQuestions", page = 1, limit = 20 } = req.query;
 
   const leaderboard = await buildLeaderboard({
@@ -13,6 +15,7 @@ export const getGlobalLeaderboard = asyncHandler(async (req, res) => {
     limit: Number(limit),
   });
 
+  recordServerTiming(res, "leaderboard_data", startedAt);
   return res
     .status(200)
     .json(
@@ -21,6 +24,7 @@ export const getGlobalLeaderboard = asyncHandler(async (req, res) => {
 });
 
 export const getRoomLeaderboard = asyncHandler(async (req, res) => {
+  const startedAt = performance.now();
   const { roomId } = req.params;
   const { metric = "totalQuestions" } = req.query;
 
@@ -41,6 +45,7 @@ export const getRoomLeaderboard = asyncHandler(async (req, res) => {
         limit: memberIds.length || 1,
       });
 
+  recordServerTiming(res, "leaderboard_data", startedAt);
   return res
     .status(200)
     .json(

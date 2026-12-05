@@ -1,9 +1,11 @@
 import { User } from "../models/user.models.js";
 import { asyncHandler } from "../utils/async-handler.js";
 import { ApiError } from "../utils/api-error.js";
+import { recordServerTiming } from "../utils/server-timing.js";
 import jwt from "jsonwebtoken";
 
 export const verifyJWT = asyncHandler(async (req, res, next) => {
+  const startedAt = performance.now();
   const token =
     req.cookies?.accessToken ||
     req.header("Authorization")?.replace(/^Bearer\s+/i, "").trim();
@@ -25,5 +27,6 @@ export const verifyJWT = asyncHandler(async (req, res, next) => {
   );
   if (!user) throw new ApiError(401, "Invalid access token");
   req.user = user;
+  recordServerTiming(res, "auth", startedAt);
   next();
 });
