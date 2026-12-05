@@ -1,6 +1,6 @@
 import React from "react";
 
-function DataInputCard({ logo, name, inputName, placeholder, link, value, onChange, onSubmit, showInput = true, buttonText = "Submit" }) {
+function DataInputCard({ logo, name, inputName, link, value, onChange, onSubmit, showInput = true, buttonText = "Submit" }) {
   return (
     <>
       <form 
@@ -21,7 +21,8 @@ function DataInputCard({ logo, name, inputName, placeholder, link, value, onChan
               name={inputName ?? name.toLowerCase() + "username"}
               value={value}
               onChange={onChange}
-              placeholder={placeholder}
+              aria-label={`${name} username`}
+              placeholder={`Enter ${name} username`}
               required
               className="bg-[#1a1a1a] border border-gray-700 rounded-lg px-4 py-2 outline-none focus:border-gray-500"
             />

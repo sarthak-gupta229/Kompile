@@ -53,43 +53,36 @@ function UserData() {
       name: "LeetCode",
       logo: "/assets/platformLogos/leetcode-logo.png",
       link: "https://leetcode.com/u/",
-      placeholder: "johndoe",
     },
     {
       name: "GeeksforGeeks",
       logo: "/assets/platformLogos/GeeksForGeeks.png",
       link: "https://www.geeksforgeeks.org/user/",
-      placeholder: "johndoe",
     },
     // {
     //   name: "CodeChef",
     //   logo: "codechef-logo.png",
     //   link: "https://www.codechef.com/users/",
-    //   placeholder: "johndoe",
     // },
     {
       name: "CodeForces",
       logo: "/assets/platformLogos/codeforces-logo.png",
       link: "https://codeforces.com/profile/",
-      placeholder: "johndoe",
     },
     // {
     //   name: "HackerRank",
     //   logo: "/assets/platformLogos/hackerrank-logo.png",
     //   link: "https://www.hackerrank.com/profile/",
-    //   placeholder: "johndoe",
     // },
     // {
     //   name: "AtCoder",
     //   logo: "atcoder-logo.png",
     //   link: "https://atcoder.jp/users/",
-    //   placeholder: "johndoe",
     // },
     {
       name: "GitHub",
       logo: "/assets/platformLogos/github-logo.png",
       link: "https://github.com/",
-      placeholder: "johndoe",
     },
   ];
 
@@ -239,7 +232,6 @@ function UserData() {
                           name={platform.name}
                           inputName={getPlatformKey(platform.name) + "username"}
                           link={platform.link}
-                          placeholder={platform.placeholder}
                           value={
                             formData[
                               getPlatformKey(platform.name) + "username"
@@ -268,7 +260,6 @@ function UserData() {
                           name={platform.name}
                           inputName={getPlatformKey(platform.name) + "username"}
                           link={platform.link}
-                          placeholder={platform.placeholder}
                           value={
                             formData[
                               getPlatformKey(platform.name) + "username"
