@@ -21,8 +21,9 @@ import {
 } from "../../api/platformApi.js";
 
 const syncToastId = "profile-sync";
+const SYNC_ALL_COOLDOWN_SECONDS = 10 * 60;
 
-function readAutoSyncDay(key) {
+function readStorageItem(key) {
   try {
     return localStorage.getItem(key);
   } catch {
@@ -30,12 +31,26 @@ function readAutoSyncDay(key) {
   }
 }
 
-function saveAutoSyncDay(key, day) {
+function saveStorageItem(key, value) {
   try {
-    localStorage.setItem(key, day);
+    localStorage.setItem(key, value);
   } catch {
-    // The server still enforces the daily limit when storage is unavailable.
+    // The server still enforces the limit when storage is unavailable.
   }
+}
+
+function removeStorageItem(key) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+function formatCooldown(totalSeconds) {
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
 function Profile() {
@@ -43,6 +58,7 @@ function Profile() {
   const [activeTab, setActiveTab] = useState("userStats");
   const { user, isAuthLoading } = useContext(UserContext);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [cooldownRemaining, setCooldownRemaining] = useState(0);
   const [kompileCardActive, setKompileCardActive] = useState(false);
   const [leetcodeData, setLeetCodeData] = useState();
   const [codeforcesData, setCodeforcesData] = useState();
@@ -83,6 +99,48 @@ function Profile() {
   const isOwner =
     Boolean(user?.username) &&
     (!username || username.toLowerCase() === user.username.toLowerCase());
+  const cooldownStorageKey = targetUsername
+    ? `kompile:sync-all-cooldown:${targetUsername.toLowerCase()}`
+    : null;
+
+  const startCooldown = (seconds = SYNC_ALL_COOLDOWN_SECONDS) => {
+    const clamped = Math.max(1, Math.ceil(seconds));
+    setCooldownRemaining(clamped);
+    if (cooldownStorageKey) {
+      saveStorageItem(cooldownStorageKey, String(Date.now() + clamped * 1000));
+    }
+  };
+
+  useEffect(() => {
+    if (!cooldownStorageKey || !isOwner) {
+      setCooldownRemaining(0);
+      return;
+    }
+    const storedUntil = Number(readStorageItem(cooldownStorageKey));
+    if (Number.isFinite(storedUntil) && storedUntil > Date.now()) {
+      setCooldownRemaining(Math.ceil((storedUntil - Date.now()) / 1000));
+    } else {
+      setCooldownRemaining(0);
+      removeStorageItem(cooldownStorageKey);
+    }
+  }, [cooldownStorageKey, isOwner]);
+
+  useEffect(() => {
+    if (cooldownRemaining <= 0) {
+      if (cooldownStorageKey) removeStorageItem(cooldownStorageKey);
+      return;
+    }
+    const timer = setInterval(() => {
+      setCooldownRemaining((prev) => {
+        if (prev <= 1) {
+          if (cooldownStorageKey) removeStorageItem(cooldownStorageKey);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldownRemaining, cooldownStorageKey]);
 
   const fetchAllStats = async (uname, isCurrent = () => true) => {
     setIsStatsLoading(true);
@@ -120,14 +178,19 @@ function Profile() {
   };
 
   const handleSyncAll = async () => {
-    if (isSyncing) return;
+    if (isSyncing || cooldownRemaining > 0) return;
     setIsSyncing(true);
     try {
       const response = await syncAll();
       if (response.data?.failed) toast.error(response.message, { id: syncToastId });
       else toast.success(response.message || "All profiles synced successfully", { id: syncToastId });
+      startCooldown(response.data?.cooldownSeconds ?? SYNC_ALL_COOLDOWN_SECONDS);
       await fetchAllStats(targetUsername);
     } catch (error) {
+      if (error.response?.status === 429) {
+        const retryAfter = error.response?.data?.retryAfterSeconds;
+        startCooldown(retryAfter ?? SYNC_ALL_COOLDOWN_SECONDS);
+      }
       toast.error(error.response?.data?.message || "Failed to sync profiles", { id: syncToastId });
       console.log("Sync all error:", error);
     } finally {
@@ -210,14 +273,14 @@ function Profile() {
       const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       const today = new Intl.DateTimeFormat("en-CA", { dateStyle: "short", timeZone }).format(new Date());
       const syncKey = `kompile:profile-auto-sync:${targetUsername.toLowerCase()}`;
-      if (isOwner && readAutoSyncDay(syncKey) !== today) {
+      if (isOwner && readStorageItem(syncKey) !== today) {
         setIsSyncing(true);
         try {
           const response = await syncAll({
             onlyIfDue: true,
             timeZone,
           });
-          saveAutoSyncDay(syncKey, today);
+          saveStorageItem(syncKey, today);
           if (current && response.data?.failed) toast.error(response.message, { id: syncToastId });
         } catch (error) {
           if (current) toast.error(error.response?.data?.message || "Automatic profile sync failed", { id: syncToastId });
@@ -259,14 +322,23 @@ function Profile() {
                 <div className="flex gap-2 items-center">
                   <button
                     onClick={handleSyncAll}
-                    disabled={isSyncing}
-                    title="Sync all profiles"
-                    className="flex items-center gap-2 px-3 py-2 rounded-md hover:bg-[#2e2e2e] transition-colors disabled:opacity-50 cursor-pointer"
+                    disabled={isSyncing || cooldownRemaining > 0}
+                    title={
+                      cooldownRemaining > 0
+                        ? `Sync available in ${formatCooldown(cooldownRemaining)}`
+                        : "Sync all profiles"
+                    }
+                    className="flex items-center gap-2 px-3 py-2 rounded-md border border-transparent hover:bg-[#2e2e2e] transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <RefreshCw
-                      size={22}
-                      className={`${isSyncing ? "animate-spin text-[#f89f1b]" : "text-zinc-400 hover:text-white"}`}
+                      size={20}
+                      className={`${isSyncing ? "animate-spin text-[#f89f1b]" : cooldownRemaining > 0 ? "text-zinc-500" : "text-zinc-400 hover:text-white"}`}
                     />
+                    {cooldownRemaining > 0 && (
+                      <span className="font-mono text-xs text-zinc-400 tabular-nums">
+                        {formatCooldown(cooldownRemaining)}
+                      </span>
+                    )}
                   </button>
                   <div>
                     <NavLink to="/user_data">

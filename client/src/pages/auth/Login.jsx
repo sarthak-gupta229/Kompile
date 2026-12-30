@@ -366,8 +366,20 @@ function Login() {
             <div className="mt-6 text-center">
               <p className="text-gray-500 text-xs leading-relaxed mb-1.5">
                 By signing in or creating an account, you are agreeing to our{" "}
-                <span className="text-blue-500">Terms &amp; Conditions</span>{" "}
-                and our <span className="text-blue-500">Privacy Policy</span>.
+                <Link
+                  to="/terms"
+                  className="text-blue-500 hover:text-blue-400 underline-offset-2 hover:underline no-underline transition-colors"
+                >
+                  Terms &amp; Conditions
+                </Link>{" "}
+                and our{" "}
+                <Link
+                  to="/privacy"
+                  className="text-blue-500 hover:text-blue-400 underline-offset-2 hover:underline no-underline transition-colors"
+                >
+                  Privacy Policy
+                </Link>
+                .
               </p>
               <p className="text-gray-500 text-xs">
                 © 2024 Kompile.&nbsp;&nbsp;&nbsp;

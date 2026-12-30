@@ -23,13 +23,17 @@ import {
 } from "../validators/index.js";
 import { validate } from "../middlewares/validator.middleware.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
+import {
+  contestVerifyLimiter,
+  roomMutationLimiter,
+} from "../middlewares/rateLimit.middleware.js";
 
 const router = Router();
 
-router.route("/").post(verifyJWT, createRoomValidator(), validate, createRoom);
+router.route("/").post(verifyJWT, roomMutationLimiter, createRoomValidator(), validate, createRoom);
 router
   .route("/join-room")
-  .post(verifyJWT, joinRoomValidator(), validate, joinRoom);
+  .post(verifyJWT, roomMutationLimiter, joinRoomValidator(), validate, joinRoom);
 router.route("/mine").get(verifyJWT, getMyRooms);
 router
   .route("/:roomId")
@@ -46,7 +50,7 @@ router.route("/:roomId/contests")
 router.get("/:roomId/contests/catalog", ...contestAccess, getContestCatalog);
 router.get("/:roomId/contests/:contestId/leaderboard", ...contestAccess, getContestLeaderboard);
 router.post("/:roomId/contests/:contestId/end", ...contestAccess, endRoomContest);
-router.post("/:roomId/contests/:contestId/questions/:questionId/verify", ...contestAccess, verifyContestSolve);
+router.post("/:roomId/contests/:contestId/questions/:questionId/verify", ...contestAccess, contestVerifyLimiter, verifyContestSolve);
 router.patch("/:roomId/members/:userId/contest-permission", ...contestAccess, setContestPermission);
 
 export default router;

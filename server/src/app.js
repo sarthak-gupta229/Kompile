@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import passport from "./config/passport.js";
 import { requestTiming } from "./middlewares/requestTiming.middleware.js";
+import { globalApiLimiter } from "./middlewares/rateLimit.middleware.js";
 import healthCheckRouter from "./routes/healthcheck.routes.js";
 import authRouter from "./routes/auth.routes.js";
 import userRouter from "./routes/user.routes.js";
@@ -48,6 +49,7 @@ app.use(express.urlencoded({ extended: true, limit: "16kb" }));
 app.use(passport.initialize());
 
 // Routes
+app.use("/api/v1", globalApiLimiter);
 app.use("/api/v1/healthcheck", healthCheckRouter);
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/users", userRouter);
