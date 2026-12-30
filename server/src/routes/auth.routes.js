@@ -25,16 +25,20 @@ import {
   userResetForgotPasswordValidator,
 } from "../validators/index.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
+import {
+  authEmailLimiter,
+  authLimiter,
+} from "../middlewares/rateLimit.middleware.js";
 
 let router = Router();
 
 // Public routes
-router.route("/register").post(userRegisterValidator(), validate, registerUser);
-router.route("/login").post(userLoginValidator(), validate, login);
+router.route("/register").post(authLimiter, userRegisterValidator(), validate, registerUser);
+router.route("/login").post(authLimiter, userLoginValidator(), validate, login);
 
 router.route("/verify-email/:verificationToken").get(verifyEmail);
-router.route("/refresh-token").post(refreshAccessToken);
-router.route("/resend-email-verification").post(resendEmailVerification);
+router.route("/refresh-token").post(authLimiter, refreshAccessToken);
+router.route("/resend-email-verification").post(authEmailLimiter, resendEmailVerification);
 
 const googleStateCookie = "kompileGoogleState";
 const googleCookieOptions = () => ({
@@ -73,10 +77,10 @@ router.get("/google/callback", (req, res, next) => {
 }, googleAuthCallback);
 router
   .route("/forgot-password")
-  .post(userForgotPasswordValidator(), validate, forgotPasswordRequest);
+  .post(authEmailLimiter, userForgotPasswordValidator(), validate, forgotPasswordRequest);
 router
   .route("/reset-password/:resetToken")
-  .post(userResetForgotPasswordValidator(), validate, resetForgotPassword);
+  .post(authEmailLimiter, userResetForgotPasswordValidator(), validate, resetForgotPassword);
 
 //secure routes
 router.route("/logout").post(verifyJWT, logoutUser);

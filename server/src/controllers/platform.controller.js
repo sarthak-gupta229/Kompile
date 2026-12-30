@@ -233,11 +233,18 @@ export const syncAllProfiles = asyncHandler(async (req, res) => {
     activeSyncs.set(key, active);
   }
   const result = await active.promise;
+  const payload = !calendar
+    ? {
+        ...result,
+        cooldownSeconds: 600,
+        nextSyncAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+      }
+    : result;
   const message = result.failed
     ? `Could not sync ${result.failedPlatforms.map((platform) => platformNames[platform]).join(", ")}. You can try again.`
     : result.attempted ? "All platform profiles synced successfully" : "No profile sync needed";
 
-  return res.status(200).json(new ApiResponse(200, result, message));
+  return res.status(200).json(new ApiResponse(200, payload, message));
 });
 
 export const getUserStats = asyncHandler(async (req, res) => {

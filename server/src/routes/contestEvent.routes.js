@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { contestSyncLimiter } from "../middlewares/rateLimit.middleware.js";
 import {
   getContestEvents,
   syncContestEvents,
@@ -9,7 +10,7 @@ const router = Router();
 
 router.get("/contests", getContestEvents);
 
-router.post("/contests/sync", syncContestEvents);
+router.post("/contests/sync", contestSyncLimiter, syncContestEvents);
 
 router.route("/contests/today").get(getTodayContests);
 

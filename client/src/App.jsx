@@ -7,6 +7,8 @@ import Home from "./pages/app/Home.jsx";
 import LandingPage from "./pages/LandingPage/LandingPage.jsx";
 import Login from "./pages/auth/Login.jsx";
 import Register from "./pages/auth/Register.jsx";
+import TermsAndConditions from "./pages/legal/TermsAndConditions.jsx";
+import PrivacyPolicy from "./pages/legal/PrivacyPolicy.jsx";
 import EmailVerification from "./pages/auth/EmailVerification.jsx";
 import Forgotpassword from "./pages/auth/Forgotpassword.jsx";
 import OAuthSuccess from "./pages/auth/OAuthSuccess.jsx";
@@ -136,6 +138,8 @@ function App() {
           }
         />
         <Route path="/events" element={<Contest />} />
+        <Route path="/terms" element={<TermsAndConditions />} />
+        <Route path="/privacy" element={<PrivacyPolicy />} />
         <Route path="/verify-email" element={<EmailVerification />} />
         <Route path="/verify-email/:token" element={<EmailVerification />} />
         <Route
