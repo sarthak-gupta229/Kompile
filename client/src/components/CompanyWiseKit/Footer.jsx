@@ -117,13 +117,13 @@ export function Footer() {
                 Contact Us
               </Link>
               <Link
-                to="/"
+                to="/privacy"
                 className="text-gray-400 text-sm font-medium hover:text-orange-400 transition-colors"
               >
                 Privacy Policy
               </Link>
               <Link
-                to="/"
+                to="/terms"
                 className="text-gray-400 text-sm font-medium hover:text-orange-400 transition-colors"
               >
                 Terms of Service
@@ -180,14 +180,14 @@ export function Footer() {
 
           <div className="flex items-center gap-3 text-xs">
             <Link
-              to="/"
+              to="/terms"
               className="text-gray-500 hover:text-orange-400 transition-colors"
             >
               Terms of Service
             </Link>
             <span className="text-orange-500/60">/</span>
             <Link
-              to="/"
+              to="/privacy"
               className="text-gray-500 hover:text-orange-400 transition-colors"
             >
               Privacy Policy
