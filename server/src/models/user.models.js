@@ -97,6 +97,16 @@ const userSchema = new Schema(
       website: { type: String, trim: true },
       resume: { type: String, trim: true },
     },
+    projects: {
+      type: [{
+        _id: false,
+        name: { type: String, required: true, trim: true, maxlength: 80 },
+        description: { type: String, required: true, trim: true, maxlength: 500 },
+        repository: { type: String, trim: true, default: "" },
+      }],
+      validate: projects => projects.length <= 2,
+      default: [],
+    },
     // platform data
     connectedPlatforms: [
       {

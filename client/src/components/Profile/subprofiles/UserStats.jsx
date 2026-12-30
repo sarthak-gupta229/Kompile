@@ -16,7 +16,7 @@ function UserStats({ allStats, techStack, showTopicAnalysis = true, noPlatformsL
               <div>
                 <p className="text-sm font-semibold text-white mb-0.5">No platforms connected</p>
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  No LeetCode, Codeforces, or GitHub username set.
+                  No LeetCode, Codeforces, GeeksforGeeks, or GitHub username set.
                   {isOwner && " Add your usernames to track your progress."}
                 </p>
               </div>

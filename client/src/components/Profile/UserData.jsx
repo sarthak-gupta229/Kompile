@@ -1,10 +1,11 @@
+import ProjectSettings from "./ProjectSettings";
 import GridComponent from "../GridComponent.jsx";
 import Navbar from "../Navbar.jsx";
 import { useContext, useState, useEffect } from "react";
 import DataInputCard from "./DataInputCard.jsx";
 import { UserContext } from "../../context/UserContext.jsx";
-import { ArrowBigLeft, User, LayoutGrid } from "lucide-react";
-import { NavLink, useLocation } from "react-router-dom";
+import { ArrowBigLeft, User, LayoutGrid, FolderGit2 } from "lucide-react";
+import { NavLink, useSearchParams } from "react-router-dom";
 import BasicInfoForm from "./BasicInfoForm.jsx";
 import { getBasicInfo, updateBasicInfo } from "../../api/auth.api.js";
 import { syncAll } from "../../api/platformApi.js";
@@ -23,8 +24,10 @@ const getPlatformKey = (platformName) => {
 
 function UserData() {
   const { user, setUser } = useContext(UserContext);
-  const location = useLocation();
-  const [activeTab, setActiveTab] = useState("basicInfo");
+  const [params, setParams] = useSearchParams();
+  const activeTab = ["projects", "platforms"].includes(params.get("tab")) ? params.get("tab") : "basicInfo";
+  const setActiveTab = tab => setParams({ tab }, { replace: true });
+  const [projects, setProjects] = useState(null);
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -36,14 +39,6 @@ function UserData() {
     branch: "",
     graduationYear: "",
   });
-
-  // Auto-switch to platforms tab when ?tab=platforms is in the URL
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    if (params.get("tab") === "platforms") {
-      setActiveTab("platforms");
-    }
-  }, [location.search]);
 
   useEffect(() => {
     fetchBasicInfo();
@@ -92,6 +87,7 @@ function UserData() {
       toast.success("User data fetched successfully");
 
       const user = response.data.user;
+      setProjects(user.projects ?? []);
       const names = (user.fullname || "").split(" ");
 
       const leetcodeUsername =
@@ -122,6 +118,7 @@ function UserData() {
         gfgusername: user.connectedPlatforms?.find((item) => item.platform === "gfg")?.username || "",
       });
     } catch (error) {
+      setProjects(undefined);
       toast.error(error.response?.data?.message || "Failed to fetch user data");
       console.log("Error while fetching basic info:", error);
     }
@@ -201,10 +198,21 @@ function UserData() {
               <LayoutGrid size={20} />
               Platforms
             </button>
+            <button
+              onClick={() => setActiveTab("projects")}
+              className={`flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-colors ${activeTab === "projects" ? "bg-[#2e2e2e] text-white" : "text-zinc-400 hover:bg-[#1f1f1f] hover:text-zinc-200"}`}
+            >
+              <FolderGit2 size={20} />
+              Projects
+            </button>
           </div>
 
           <div className="flex-1 max-md:w-full max-md:min-w-0">
-            {activeTab === "basicInfo" ? (
+            {activeTab === "projects" ? (
+              projects ? <ProjectSettings projects={projects} onSaved={setProjects} /> :
+                projects === null ? <p role="status">Loading projects…</p> :
+                  <button onClick={fetchBasicInfo}>Couldn’t load projects. Try again</button>
+            ) : activeTab === "basicInfo" ? (
               <BasicInfoForm
                 formData={formData}
                 onChange={handleInputChange}

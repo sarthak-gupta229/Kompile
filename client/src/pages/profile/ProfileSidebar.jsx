@@ -1,18 +1,6 @@
-import React, { useState } from "react";
+import ProfileAvatar from "../../components/Profile/ProfileAvatar";
 import { Edit, MapPin, GraduationCap, Lock, Unlock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-
-const getInitials = (nameOrUsername) => {
-  const str = (nameOrUsername || "?").trim();
-  const parts = str.split(/\s+/).filter(Boolean);
-  if (parts.length === 1) {
-    return str.slice(0, 2).toUpperCase();
-  }
-  return parts
-    .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
-    .join("");
-};
 
 function ProfileSidebar({
   userData,
@@ -21,15 +9,6 @@ function ProfileSidebar({
   isOwner,
 }) {
   const navigate = useNavigate();
-  const [imgError, setImgError] = useState(false);
-
-  const showInitials =
-    !userData.profileImage ||
-    userData.profileImage.includes("placehold") ||
-    imgError;
-
-  const initials = getInitials(userData.name || userData.username);
-
   return (
     <div className="w-full lg:w-[380px] shrink-0 sticky top-[84px] min-h-[calc(100vh-120px)] max-lg:static max-lg:min-h-0 bg-[#141414] rounded-2xl flex flex-col border border-white/[0.08] text-white shadow-2xl">
       {/* Header / Avatar */}
@@ -43,24 +22,8 @@ function ProfileSidebar({
             <Edit size={19} />
           </button>
         )}
-        <div className="w-48 h-48 rounded-full overflow-hidden mb-4 flex-shrink-0 border-2 border-orange-500/30 shadow-xl">
-          {showInitials ? (
-            <div
-              className="w-full h-full flex items-center justify-center text-white font-extrabold text-5xl select-none"
-              style={{
-                background: "linear-gradient(135deg, #f97316 0%, #ea580c 100%)",
-              }}
-            >
-              {initials}
-            </div>
-          ) : (
-            <img
-              src={userData.profileImage}
-              alt={userData.name}
-              className="w-full h-full object-cover"
-              onError={() => setImgError(true)}
-            />
-          )}
+        <div className="w-48 h-48 text-5xl rounded-full overflow-hidden mb-4 flex-shrink-0 border-2 border-orange-500/30 shadow-xl">
+          <ProfileAvatar src={userData.profileImage} name={userData.name || userData.username} />
         </div>
         <h1 className="text-3xl font-bold mb-3 text-center tracking-tight">
           {userData.name}

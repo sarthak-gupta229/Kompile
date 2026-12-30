@@ -1,3 +1,4 @@
+import { getBadgeGroup, invalidateBadges } from "../services/badges.service.js";
 import { fetchGfgRawData } from "../services/gfg.service.js";
 import { transformGfgResponse } from "../transformers/gfg.transformer.js";
 import { asyncHandler } from "../utils/async-handler.js";
@@ -33,6 +34,7 @@ const syncPlatform = async ({
   try {
     const raw = await fetchRaw(username);
     transformed = transform(raw);
+    invalidateBadges(platform, username);
   } catch (err) {
     await PlatformProfile.findOneAndUpdate(
       { userId, platform, handle: username },
@@ -344,4 +346,15 @@ export const getSpecificPlatformData = asyncHandler(async (req, res) => {
         `${platform} profile data fetched successfully`,
       ),
     );
+});
+
+export const getUserBadges = asyncHandler(async (req, res) => {
+  const user = await User.findOne({ username: req.params.username }).lean();
+  if (!user) throw new ApiError(404, "User not found");
+
+  const groups = await Promise.all(["leetcode", "github", "gfg", "codeforces"].flatMap(platform => {
+    const handle = getPlatformUsername(user, platform);
+    return handle ? [getBadgeGroup(platform, handle)] : [];
+  }));
+  res.json(new ApiResponse(200, groups, "Profile badges fetched"));
 });

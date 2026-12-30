@@ -43,7 +43,7 @@ export default function LoginCalendar() {
               modifiers={{ loggedIn: loginDates }}
               modifiersClassNames={{
                 loggedIn:
-                  "[&>button]:bg-orange-500/20 [&>button]:text-orange-300 [&>button]:font-semibold [&>button]:rounded-md",
+                  "logged-in [&>button]:bg-orange-500/20 [&>button]:text-orange-300 [&>button]:font-semibold [&>button]:rounded-md",
               }}
               className="text-white w-full [&_table]:w-full [&_td]:w-full [&_th]:w-full [&_td_button]:w-full [&_.rdp-nav]:w-full [&_.rdp-nav]:flex [&_.rdp-nav]:justify-between [&_.rdp-nav_button]:w-7 [&_.rdp-nav_button]:h-7"
             />

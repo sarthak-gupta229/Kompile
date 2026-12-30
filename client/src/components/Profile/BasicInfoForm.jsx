@@ -1,5 +1,6 @@
-import React, { useState, useRef, useEffect } from "react";
-import { X, Edit2, Search } from "lucide-react";
+import ProfileAvatar from "./ProfileAvatar";
+import { useState, useRef, useEffect } from "react";
+import { X, Search } from "lucide-react";
 import { useContext } from "react";
 import { UserContext } from "../../context/UserContext.jsx";
 import { skills as ALL_SKILLS } from "../../data/skills.js";
@@ -56,24 +57,17 @@ function BasicInfoForm({ formData, onChange, onSave }) {
             Basic Details
           </h2>
           <div className="bg-[#141414] border border-[#2e2e2e] rounded-xl p-6 space-y-6">
-            <div className="flex items-center gap-6">
-              <div className="relative">
-                <img
-                  src={
-                    user.avatar ||
-                    "https://images.unsplash.com/photo-1500648767791-00dcc994a43e"
-                  }
-                  alt="Profile"
-                  className="w-24 h-24 rounded-full object-cover"
+            <div className="flex items-center gap-6 max-sm:flex-col">
+              <div className="size-24 shrink-0 overflow-hidden rounded-full border-2 border-orange-500/30 text-3xl">
+                <ProfileAvatar
+                  src={user?.avatar}
+                  name={[formData.firstName, formData.lastName].join(" ").trim() || user?.username}
                 />
-                <button className="absolute bottom-0 right-0 p-1.5 bg-[#2e2e2e] rounded-full border border-black hover:bg-[#3e3e3e]">
-                  <Edit2 size={14} className="text-zinc-400" />
-                </button>
               </div>
 
-              <div className="flex-1">
+              <div className="flex-1 min-w-0 max-sm:w-full">
                 <p className="text-sm text-zinc-400 mb-2">
-                  Komplie Id:{" "}
+                  Kompile ID:{" "}
                   <span className="text-blue-500 font-medium ml-2">
                     {user?.username || "Not set"}
                   </span>

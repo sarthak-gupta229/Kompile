@@ -116,3 +116,8 @@ export const updateBasicInfo = async ({
   });
   return data;
 };
+
+export async function saveProjects(projects) {
+  const { data } = await axiosInstance.put("/users/projects", { projects });
+  return data.data;
+}

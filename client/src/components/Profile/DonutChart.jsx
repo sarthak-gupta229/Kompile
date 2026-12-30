@@ -19,7 +19,7 @@ function DonutChart({ easy = 0, medium = 0, hard = 0, extraSegments = [] }) {
         cy="55"
         r={r}
         fill="none"
-        stroke="#2e2e2e"
+        stroke="var(--chart-track, #2e2e2e)"
         strokeWidth="10"
       />
 
@@ -48,7 +48,7 @@ function DonutChart({ easy = 0, medium = 0, hard = 0, extraSegments = [] }) {
         x="55"
         y="51"
         textAnchor="middle"
-        fill="white"
+        fill="var(--chart-label, white)"
         fontSize="18"
         fontWeight="bold"
       >

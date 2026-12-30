@@ -1,6 +1,6 @@
-import React from "react";
-import { Trophy, Medal, Award } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { Crown, Laurels, Medal } from "./RankArt";
+import "./leaderboard.css";
 
 const AVATAR_COLORS = [
   { bg: "#3b2f6b", text: "#a78bfa" }, // violet
@@ -14,7 +14,7 @@ const AVATAR_COLORS = [
 ];
 
 function getInitials(username = "") {
-  const parts = username.trim().split(/[_\-\s]+/);
+  const parts = username.trim().split(/[-_\s]+/).filter(Boolean);
   if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
   return username.slice(0, 2).toUpperCase();
 }
@@ -26,61 +26,34 @@ function getColor(username = "") {
   return AVATAR_COLORS[idx];
 }
 
-function InitialsAvatar({ username, size = "sm", borderClass = "" }) {
-  const initials = getInitials(username);
+function InitialsAvatar({ username }) {
   const { bg, text } = getColor(username);
-  const sizeClass =
-    size === "lg"
-      ? "w-24 h-24 text-2xl max-sm:size-10 max-sm:text-sm"
-      : size === "md"
-        ? "w-14 h-14 text-base max-sm:size-8 max-sm:text-xs"
-        : "w-8 h-8 text-xs";
   return (
-    <div
-      className={`${sizeClass} rounded-full flex items-center justify-center font-bold shrink-0 border-2 ${borderClass}`}
-      style={{ backgroundColor: bg, color: text, borderColor: text + "55" }}
-    >
-      {initials}
-    </div>
+    <span aria-hidden="true" className="size-8 rounded-full flex items-center justify-center font-bold shrink-0 text-xs"
+      style={{ backgroundColor: bg, color: text }}>
+      {getInitials(username)}
+    </span>
   );
 }
 
-const rankConfig = {
-  1: {
-    icon: Trophy,
-    color: "text-yellow-400",
-    bg: "bg-yellow-400/10",
-    border: "border-yellow-400/30",
-  },
-  2: {
-    icon: Medal,
-    color: "text-gray-300",
-    bg: "bg-gray-300/10",
-    border: "border-gray-300/20",
-  },
-  3: {
-    icon: Award,
-    color: "text-amber-600",
-    bg: "bg-amber-600/10",
-    border: "border-amber-600/30",
-  },
-};
-
-function RankBadge({ rank }) {
-  const config = rankConfig[rank];
-  if (config) {
-    const Icon = config.icon;
-    return (
-      <div
-        className={`w-9 h-9 rounded-lg flex items-center justify-center border ${config.bg} ${config.border}`}
-      >
-        <Icon size={18} className={config.color} />
-      </div>
-    );
-  }
+function Podium({ leaders, format, valueLabel }) {
+  if (!leaders.length) return null;
   return (
-    <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-[#1e1e1e] border border-gray-800">
-      <span className="text-sm font-bold text-gray-400">#{rank}</span>
+    <div className="podium">
+      {leaders.map(({ userId, username, value, rank }) => (
+        <Link key={userId} to={`/workspace/profile/${username}`} title={username}
+          className="podium-place" data-place={rank}>
+          <div className="rank-portrait">
+            {rank === 1 && <Crown />}
+            <Laurels />
+            <span aria-hidden="true">{getInitials(username)}</span>
+            <Medal rank={rank} />
+          </div>
+          <span className="truncate max-w-full font-semibold">{username}</span>
+          <strong>{format(value)}</strong>
+          <span className="text-gray-400 text-xs">{valueLabel}</span>
+        </Link>
+      ))}
     </div>
   );
 }
@@ -93,10 +66,10 @@ function Leaderboard({
   error = null,
   className = "",
 }) {
-  const navigate = useNavigate();
+
   if (loading) {
     return (
-      <div className={`px-6 pb-6 max-sm:px-0 ${className}`}>
+      <div className={`pb-2 ${className}`}>
         <div className="flex items-center justify-center h-64 text-gray-500 text-sm animate-pulse">
           Loading leaderboard…
         </div>
@@ -106,7 +79,7 @@ function Leaderboard({
 
   if (error) {
     return (
-      <div className={`px-6 pb-6 max-sm:px-0 ${className}`}>
+      <div className={`pb-2 ${className}`}>
         <div className="flex items-center justify-center h-64 text-red-400 text-sm">
           {error}
         </div>
@@ -114,110 +87,33 @@ function Leaderboard({
     );
   }
 
-  const rows = data;
-  const formatRating = fractionDigits === undefined ? null : new Intl.NumberFormat(undefined, {
+  const formatter = new Intl.NumberFormat(undefined, {
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,
   });
+  const leaders = data.filter(({ rank }) => rank >= 1 && rank <= 3);
 
   return (
-    <div className={`px-6 pb-6 max-sm:px-0 ${className}`}>
-      {/* Top 3  */}
-      <div className="grid grid-cols-3 gap-6 mb-8 max-w-4xl mx-auto items-end max-sm:gap-2 max-sm:mb-5 max-sm:mt-4">
-        {[rows[1], rows[0], rows[2]].map((user, i) => {
-          if (!user) return null;
-          const actualRank = i === 0 ? 2 : i === 1 ? 1 : 3;
-          const config = rankConfig[actualRank];
-          const Icon = config.icon;
-          return (
-            <div
-              key={user.userId}
-              className={`relative flex flex-col items-center rounded-xl border max-sm:min-w-0 max-sm:px-1.5 ${config.border} bg-[#111111] ${
-                actualRank === 1
-                  ? "gap-3 p-8 pt-10 scale-105 max-sm:scale-100 max-sm:gap-1.5 max-sm:pb-3 max-sm:pt-5 shadow-2xl shadow-yellow-500/10"
-                  : "gap-2 p-6 pt-8 max-sm:gap-1.5 max-sm:pb-3 max-sm:pt-4"
-              }`}
-            >
-              {actualRank === 1 && (
-                <div className="absolute -top-5 left-1/2 -translate-x-1/2">
-                  <span className="text-6xl max-sm:text-3xl">👑</span>
-                </div>
-              )}
-              <InitialsAvatar
-                username={user.username}
-                size={actualRank === 1 ? "lg" : "md"}
-              />
-              <span
-                className={`font-bold ${actualRank === 1 ? "text-sm" : "text-xs"} ${config.color}`}
-              >
-                <Icon
-                  size={actualRank === 1 ? 14 : 12}
-                  className="inline mr-1"
-                />
-                #{actualRank}
-              </span>
-              <span
-                className={`text-white font-semibold truncate max-w-full text-center ${
-                  actualRank === 1 ? "text-base" : "text-sm"
-                }`}
-              >
-                {user.username}
-              </span>
-              <span
-                className={`font-bold ${actualRank === 1 ? "text-sm" : "text-xs"} ${config.color}`}
-              >
-                {formatRating ? formatRating.format(user.value) : user.value} {valueLabel}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="bg-[#111111] border border-gray-800 rounded-xl overflow-hidden">
-        <div className="grid grid-cols-12 px-5 max-sm:grid-cols-[2.75rem_minmax(0,1fr)_minmax(4rem,auto)] max-sm:px-2 py-3 border-b border-gray-800 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-          <div className="col-span-1">Rank</div>
-          <div className="col-span-7 max-sm:col-span-1">User</div>
-          <div className="col-span-4 max-sm:col-span-1 text-right">{valueLabel}</div>
+    <div className={`standings pb-2 ${className}`}>
+      <Podium leaders={leaders} format={formatter.format} valueLabel={valueLabel} />
+      <div className="standings-table border border-gray-800 rounded-2xl overflow-hidden">
+        <div className="standing-row bg-white/[0.03] text-xs font-semibold text-gray-400 uppercase tracking-wider">
+          <span className="text-center">Rank</span>
+          <span>User</span>
+          <span>{valueLabel}</span>
         </div>
-
-        <div className="divide-y divide-gray-800/60">
-          {rows.map((user, idx) => (
-            <div
-              key={user.userId}
-              onClick={() => navigate(`/workspace/profile/${user.username}`)}
-              className={`grid grid-cols-12 px-5 max-sm:grid-cols-[2.75rem_minmax(0,1fr)_minmax(4rem,auto)] max-sm:px-2 py-3.5 items-center transition-colors duration-150 hover:bg-white/[0.02] group cursor-pointer ${
-                idx < 3 ? "bg-white/[0.01]" : ""
-              }`}
-            >
-              <div className="col-span-1">
-                <RankBadge rank={user.rank} />
-              </div>
-
-              <div className="col-span-7 max-sm:col-span-1 flex items-center gap-3 max-sm:min-w-0 max-sm:gap-1.5">
-                <InitialsAvatar username={user.username} size="sm" />
-                <span className="text-white font-medium text-sm max-sm:truncate group-hover:text-orange-400 transition-colors">
-                  {user.username}
-                </span>
-              </div>
-
-              <div className="col-span-4 max-sm:col-span-1 text-right">
-                <span
-                  className={`text-sm font-bold ${
-                    user.rank === 1
-                      ? "text-yellow-400"
-                      : user.rank === 2
-                        ? "text-gray-300"
-                        : user.rank === 3
-                          ? "text-amber-600"
-                          : "text-gray-300"
-                  }`}
-                >
-                  {formatRating ? formatRating.format(user.value) : user.value.toLocaleString()}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
+        {data.map(({ userId, username, rank, value }) => (
+          <Link key={userId} to={`/workspace/profile/${username}`} data-place={rank}
+            className="standing-row border-t border-gray-800/60 hover:bg-white/5 transition-colors group">
+            {rank <= 3 ? <Medal rank={rank} /> : <span className="text-center text-gray-400">{rank}</span>}
+            <span className="flex items-center gap-3 min-w-0 max-sm:gap-1.5">
+              <InitialsAvatar username={username} />
+              <span className="truncate font-medium group-hover:text-orange-400">{username}</span>
+            </span>
+            <strong>{formatter.format(value)}</strong>
+          </Link>
+        ))}
+        {!data.length && <p className="text-center text-gray-400 py-10">No rankings yet</p>}
       </div>
     </div>
   );
