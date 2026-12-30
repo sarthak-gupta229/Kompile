@@ -4,12 +4,35 @@ import GridComponent from "../../components/GridComponent";
 import Navbar from "../../components/Navbar";
 import WorkspaceSidebar from "./WorkspaceSidebar";
 
+import "./workspace-theme.css";
+
+const themeKey = "kompile.workspace.theme";
+
+function readLightMode() {
+  try {
+    return localStorage.getItem(themeKey) === "light";
+  } catch {
+    return false;
+  }
+}
+
 export default function Workspace() {
   const [collapsed, setCollapsed] = useState(false);
 
+  const [light, setLight] = useState(readLightMode);
+
+  function toggleTheme() {
+    setLight(!light);
+    try {
+      localStorage.setItem(themeKey, light ? "dark" : "light");
+    } catch {
+      // Keep the switch usable when browser storage is disabled.
+    }
+  }
+
   return (
-    <GridComponent>
-      <Navbar />
+    <GridComponent className={light ? "workspace-light" : undefined}>
+      <Navbar light={light} onToggleTheme={toggleTheme} />
 
       <div className="flex min-h-screen pt-[72px] max-xl:flex-col">
         <WorkspaceSidebar collapsed={collapsed} setCollapsed={setCollapsed} />

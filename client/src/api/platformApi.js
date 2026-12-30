@@ -53,3 +53,11 @@ export const syncAll = async (options) => {
 };
 
 
+
+export async function getUserBadges(username, signal) {
+  const { data } = await axiosInstance.get(
+    `platforms/badges/${encodeURIComponent(username)}`,
+    { signal },
+  );
+  return data.data;
+}

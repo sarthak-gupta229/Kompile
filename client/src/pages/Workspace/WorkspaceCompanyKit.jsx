@@ -11,7 +11,7 @@ export default function WorkspaceCompanyKit() {
             text="✨ +25 Company Sheets!"
             speed={2}
             delay={0}
-            color="#a3a3a3"
+            color="var(--sheet-label, #a3a3a3)"
             shineColor="#ffffff"
             spread={120}
             direction="left"

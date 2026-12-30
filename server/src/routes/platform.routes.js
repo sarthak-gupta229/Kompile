@@ -11,6 +11,7 @@ import {
   syncGfgProfile,
   syncAllProfiles,
   getUserStats,
+  getUserBadges,
   getSpecificPlatformData,
 } from "../controllers/platform.controller.js";
 
@@ -24,6 +25,8 @@ router.route("/sync/all").post(verifyJWT, syncAllProfilesLimiter, syncAllProfile
 
 router.route("/stats").get(verifyJWT, getUserStats);
 router.route("/stats/:username").get(getUserStats);
+
+router.route("/badges/:username").get(getUserBadges);
 
 router.route("/:platform").get(verifyJWT, getSpecificPlatformData);
 router.route("/:platform/:username").get(getSpecificPlatformData);

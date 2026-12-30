@@ -1,3 +1,6 @@
+import ProfileSetup from "./ProfileSetup";
+import FeaturedProjects from "../../components/Profile/FeaturedProjects";
+import Badges from "../../components/Profile/subprofiles/Badges.jsx";
 import { useState, useContext, useEffect } from "react";
 import { UserContext } from "../../context/UserContext";
 import { UserCog, RefreshCw } from "lucide-react";
@@ -99,6 +102,21 @@ function Profile() {
   const isOwner =
     Boolean(user?.username) &&
     (!username || username.toLowerCase() === user.username.toLowerCase());
+  const noPlatformsLinked =
+    Boolean(userData.username) &&
+    userData.username.toLowerCase() === targetUsername?.toLowerCase() &&
+    !userData.leetcodeUsername && !userData.codeforcesUsername &&
+    !userData.gfgUsername && !userData.githubUsername;
+  const setupKey = `kompile:profile-setup:${user?._id || user?.username}`;
+  const [dismissedSetup, setDismissedSetup] = useState(null);
+  const showSetup = isOwner && !isAuthLoading && noPlatformsLinked &&
+    dismissedSetup !== setupKey && !readStorageItem(setupKey);
+
+  function dismissSetup() {
+    saveStorageItem(setupKey, "seen");
+    setDismissedSetup(setupKey);
+  }
+
   const cooldownStorageKey = targetUsername
     ? `kompile:sync-all-cooldown:${targetUsername.toLowerCase()}`
     : null;
@@ -231,6 +249,7 @@ function Profile() {
       setUserData({
         name: `${firstName} ${lastName}`.trim() || userObj.username || "User",
         username: userObj.username || "",
+        projects: userObj.projects ?? [],
         profileImage: userObj.avatar?.url || "",
         bio: userObj.bio || "",
         location: userObj.country || "Not set",
@@ -298,6 +317,7 @@ function Profile() {
 
   return (
     <div className="w-full pb-6 max-w-[1600px] mx-auto">
+      {showSetup && <ProfileSetup onDismiss={dismissSetup} />}
       <section className="flex flex-col lg:flex-row justify-between items-start gap-6 min-h-[calc(100vh-120px)]">
         {/* left */}
         <ProfileSidebar
@@ -341,7 +361,7 @@ function Profile() {
                     )}
                   </button>
                   <div>
-                    <NavLink to="/user_data">
+                    <NavLink to="/user_data" aria-label="Profile settings">
                       <UserCog size={24} />
                     </NavLink>
                   </div>
@@ -349,57 +369,28 @@ function Profile() {
               )}
             </div>
 
-            <div className="flex gap-1 max-sm:flex-wrap border-b border-[#2e2e2e] mb-6">
-              <button
-                onClick={() => setActiveTab("userStats")}
-                className={`px-5 py-2 text-sm font-medium transition-all duration-200 border-b-2 -mb-px ${
-                  activeTab === "userStats"
-                    ? "border-[#f89f1b] text-[#f89f1b]"
-                    : "border-transparent text-[#888] hover:text-white"
-                }`}
-              >
-                All Stats
-              </button>
-              <button
-                onClick={() => setActiveTab("leetcode")}
-                className={`px-5 py-2 text-sm font-medium transition-all duration-200 border-b-2 -mb-px ${
-                  activeTab === "leetcode"
-                    ? "border-[#f89f1b] text-[#f89f1b]"
-                    : "border-transparent text-[#888] hover:text-white"
-                }`}
-              >
-                LeetCode
-              </button>
-              <button
-                onClick={() => setActiveTab("codeforces")}
-                className={`px-5 py-2 text-sm font-medium transition-all duration-200 border-b-2 -mb-px ${
-                  activeTab === "codeforces"
-                    ? "border-[#f89f1b] text-[#f89f1b]"
-                    : "border-transparent text-[#888] hover:text-white"
-                }`}
-              >
-                Codeforces
-              </button>
-              <button
-                onClick={() => setActiveTab("gfg")}
-                className={`px-5 py-2 text-sm font-medium transition-all duration-200 border-b-2 -mb-px ${
-                  activeTab === "gfg"
-                    ? "border-[#f89f1b] text-[#f89f1b]"
-                    : "border-transparent text-[#888] hover:text-white"
-                }`}
-              >
-                GeeksforGeeks
-              </button>
-              <button
-                onClick={() => setActiveTab("github")}
-                className={`px-5 py-2 text-sm font-medium transition-all duration-200 border-b-2 -mb-px ${
-                  activeTab === "github"
-                    ? "border-[#f89f1b] text-[#f89f1b]"
-                    : "border-transparent text-[#888] hover:text-white"
-                }`}
-              >
-                GitHub
-              </button>
+            <div className="flex flex-wrap gap-1 border-b border-[#2e2e2e] mb-6">
+              {Object.entries({
+                userStats: "All Stats",
+                leetcode: "LeetCode",
+                codeforces: "Codeforces",
+                gfg: "GeeksforGeeks",
+                github: "GitHub",
+                badges: "Badges",
+              }).map(([key, label]) => (
+                <button
+                  key={key}
+                  aria-pressed={activeTab === key}
+                  onClick={() => setActiveTab(key)}
+                  className={`px-3 py-2 text-sm font-medium transition-colors border-b-2 -mb-px cursor-pointer ${
+                    activeTab === key
+                      ? "border-[#f89f1b] text-[#f89f1b]"
+                      : "border-transparent text-[#888] hover:text-white"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
 
             <div className="flex-1">
@@ -409,17 +400,15 @@ function Profile() {
                 </div>
               ) : (
                 <>
+                  {activeTab === "badges" && targetUsername && (
+                    <Badges key={targetUsername} username={targetUsername} />
+                  )}
                   {activeTab === "userStats" && (
                     <UserStats
                       isOwner={isOwner}
                       allStats={allStats}
                       techStack={userData.skills}
-                      noPlatformsLinked={
-                        !userData.leetcodeUsername &&
-                        !userData.codeforcesUsername &&
-                        !userData.gfgUsername &&
-                        !userData.githubUsername
-                      }
+                      noPlatformsLinked={noPlatformsLinked}
                     />
                   )}
                   {activeTab === "leetcode" && (
@@ -444,11 +433,14 @@ function Profile() {
                     />
                   )}
                   {activeTab === "github" && (
-                    <GithubData
-                      isOwner={isOwner}
-                      githubData={githubData}
-                      userName={userData.githubUsername}
-                    />
+                    <>
+                      <FeaturedProjects projects={userData.projects} isOwner={isOwner} />
+                      <GithubData
+                        isOwner={isOwner}
+                        githubData={githubData}
+                        userName={userData.githubUsername}
+                      />
+                    </>
                   )}
                 </>
               )}

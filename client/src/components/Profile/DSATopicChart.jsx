@@ -57,7 +57,7 @@ function DSATopicChart({ allTopicData = [] }) {
             type="category"
             dataKey="topic"
             width={140}
-            tick={{ fill: "#a1a1aa", fontSize: 12 }}
+            tick={{ fill: "var(--chart-label, #a1a1aa)", fontSize: 12 }}
             axisLine={false}
             tickLine={false}
           />

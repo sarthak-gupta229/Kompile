@@ -141,3 +141,20 @@ export const fetchLeetcodeRawData = async (username) => {
     recentSubmissions: data.data.recentAcSubmissionList || [],
   };
 };
+
+export async function fetchLeetcodeBadges(username) {
+  const query = `query userBadges($username: String!) {
+    matchedUser(username: $username) {
+      badges { id displayName icon creationDate }
+    }
+  }`;
+  const { data } = await leetcodeClient.post("", { query, variables: { username } });
+  const badges = data.data?.matchedUser?.badges;
+  if (!Array.isArray(badges)) throw new Error("Missing LeetCode badges");
+  return badges.map(({ id, displayName, icon, creationDate }) => ({
+    id,
+    name: displayName,
+    icon: icon ? new URL(icon, "https://leetcode.com").href : null,
+    earnedAt: creationDate,
+  }));
+}

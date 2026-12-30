@@ -4,6 +4,29 @@ import { ApiError } from "../utils/api-error.js";
 import { recomputeUserStats } from "../services/userStats.service.js";
 import { User } from "../models/user.models.js";
 
+export const updateProjects = asyncHandler(async (req, res) => {
+  const { projects } = req.body;
+  if (!Array.isArray(projects) || projects.length > 2) {
+    throw new ApiError(400, "Choose up to two projects.");
+  }
+  const entries = projects.map(project => {
+    const { name, description, repository = "" } = project ?? {};
+    if (typeof name !== "string" || !name.trim() || name.trim().length > 80 ||
+        typeof description !== "string" || !description.trim() || description.trim().length > 500) {
+      throw new ApiError(400, "Each project needs a name and description.");
+    }
+    if (typeof repository !== "string" || (repository.trim() &&
+        !/^https:\/\/github\.com\/[a-z0-9-]+\/[a-z0-9_.-]+\/?$/i.test(repository.trim()))) {
+      throw new ApiError(400, "Use a GitHub repository URL or leave it blank.");
+    }
+    return { name: name.trim(), description: description.trim(), repository: repository.trim() };
+  });
+  const user = await User.findByIdAndUpdate(req.user._id, { $set: { projects: entries } },
+    { runValidators: true, returnDocument: "after", projection: { projects: 1 } });
+  if (!user) throw new ApiError(404, "User not found");
+  res.json(new ApiResponse(200, user.projects, "Projects saved"));
+});
+
 const updateBasicInfo = asyncHandler(async (req, res) => {
   const {
     firstName,

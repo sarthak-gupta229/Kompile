@@ -1,0 +1,109 @@
+.standings {
+  --panel: #121315;
+  color: var(--color-white);
+  font-variant-numeric: tabular-nums;
+}
+.workspace-light .standings { --panel: #fff; }
+
+.standings [data-place="1"] {
+  --metal: #ffcb50;
+  --shine: #fff4bd;
+  --edge: #cb830d;
+  --engraving: #723800;
+}
+.standings [data-place="2"] {
+  --metal: #c4d2e4;
+  --shine: #f6faff;
+  --edge: #798ba5;
+  --engraving: #33435d;
+}
+.standings [data-place="3"] {
+  --metal: #efa373;
+  --shine: #ffe1c2;
+  --edge: #b06135;
+  --engraving: #692f18;
+}
+.standings [data-place] { --score: var(--metal, currentColor); }
+.workspace-light .standings [data-place] { --score: var(--engraving, currentColor); }
+
+.podium {
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  gap: clamp(8px, 1.5vw, 20px);
+  margin: 0 auto 24px;
+}
+.podium-place {
+  flex: 1;
+  min-width: 0;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 12px 20px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--edge) 55%, var(--panel));
+  background: radial-gradient(ellipse at top, color-mix(in srgb, var(--metal) 16%, transparent), transparent 76%), var(--panel);
+  transition: border-color .2s;
+}
+.podium-place:hover { border-color: var(--edge); }
+.podium-place[data-place="2"] { order: -1; }
+.podium-place[data-place="1"] {
+  padding-top: 44px;
+  border-color: var(--edge);
+  box-shadow: 0 6px 28px #eaa61412;
+}
+.rank-portrait {
+  position: relative;
+  width: 72px;
+  margin-bottom: 24px;
+  color: var(--score);
+}
+[data-place="1"] .rank-portrait { width: 86px; }
+.rank-portrait span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: color-mix(in srgb, var(--metal) 13%, var(--panel));
+  border-radius: 50%;
+  border: 2px solid var(--metal);
+  box-shadow: 0 0 0 3px var(--panel), 0 0 0 4px var(--edge);
+  font-weight: 800;
+  font-size: 22px;
+}
+.champion-crown, .rank-laurels, .rank-portrait .rank-medal {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.champion-crown { width: 58%; bottom: 101%; }
+.rank-laurels { width: 186%; top: 0; color: var(--edge); }
+.rank-portrait .rank-medal { width: 32px; bottom: -18px; }
+.podium-place strong {
+  margin-top: 8px;
+  font-size: 26px;
+  color: var(--score);
+  letter-spacing: -.03em;
+}
+.standing-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  gap: 24px;
+  align-items: center;
+  padding: 12px 24px;
+}
+a.standing-row { font-size: 14px; }
+.standing-row strong { color: var(--score); }
+.standing-row .rank-medal { width: 27px; justify-self: center; }
+@media (max-width: 640px) {
+  .podium { gap: 6px; margin-bottom: 16px; }
+  .podium-place { padding: 18px 4px 14px; font-size: 12px; border-radius: 12px; }
+  .podium-place[data-place="1"] { padding-top: 32px; }
+  .rank-portrait { width: min(12vw, 60px); margin-bottom: 18px; }
+  [data-place="1"] .rank-portrait { width: min(14vw, 68px); }
+  .rank-portrait span { font-size: 15px; }
+  .rank-portrait .rank-medal { width: 23px; bottom: -13px; }
+  .podium-place strong { font-size: clamp(15px, 4vw, 20px); }
+  .standing-row { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 8px; padding: 10px 8px; }
+}
+.standings-table { background: var(--panel); }

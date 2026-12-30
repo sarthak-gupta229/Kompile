@@ -9,6 +9,8 @@ import {
   LogOut,
   ChevronDown,
   Menu,
+  Moon,
+  Sun,
   X,
 } from "lucide-react";
 
@@ -17,7 +19,8 @@ const navLinkCls = ({ isActive }) =>
     ? "text-orange-500 font-semibold drop-shadow-[0_0_8px_rgba(249,115,22,0.8)] transition"
     : "text-gray-300 hover:text-white transition";
 
-function Navbar() {
+function Navbar({ light, onToggleTheme }) {
+  const ThemeIcon = light ? Moon : Sun;
   const { user, logout } = useContext(UserContext);
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -95,6 +98,19 @@ function Navbar() {
           </span>
         </h2>
       </Link>
+
+      {onToggleTheme && (
+        <button
+          type="button"
+          aria-label="Light mode"
+          aria-pressed={light}
+          title={light ? "Switch to dark mode" : "Switch to light mode"}
+          onClick={onToggleTheme}
+          className="ml-auto mr-2 lg:mr-6 flex size-11 shrink-0 items-center justify-center rounded-full text-gray-300 hover:bg-white/10 hover:text-orange-400 focus-visible:outline-orange-500 cursor-pointer"
+        >
+          <ThemeIcon size={20} aria-hidden="true" />
+        </button>
+      )}
 
       {/* Desktop nav */}
       <div className="hidden lg:flex items-center gap-8 text-sm">

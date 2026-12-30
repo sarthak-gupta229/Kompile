@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   updateBasicInfo,
+  updateProjects,
   getBasicInfo,
   getUserData,
 } from "../controllers/user.controller.js";
@@ -15,6 +16,7 @@ router
   .route("/update-basic-info")
   .put(verifyJWT, userUpdateBasicInfoValidator(), validate, updateBasicInfo);
 
+router.put("/projects", verifyJWT, updateProjects);
 router.route("/profile/:username").get(getUserData);
 router.route("/get-basic-info").get(verifyJWT, getBasicInfo);
 router.route("/get-basic-info/:username").get(getBasicInfo);
