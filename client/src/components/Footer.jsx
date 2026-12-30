@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 function Footer() {
   return (
     <footer className="w-full bg-[#0b0b0f] text-gray-400 border-t border-gray-800">
@@ -9,15 +11,15 @@ function Footer() {
           <a href="#" className="hover:text-white transition">
             Contact Us
           </a>
-          <a href="#" className="hover:text-white transition">
+          <Link to="/privacy" className="hover:text-white transition">
             Privacy
-          </a>
+          </Link>
           <a href="#" className="hover:text-white transition">
             Timeline
           </a>
-          <a href="#" className="hover:text-white transition">
+          <Link to="/terms" className="hover:text-white transition">
             Terms
-          </a>
+          </Link>
           <a href="#" className="hover:text-white transition">
             Refund Policy
           </a>
